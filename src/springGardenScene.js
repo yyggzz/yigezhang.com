@@ -1,514 +1,1482 @@
 /**
  * Yige's Spring Rose Garden Paper World (艺格的春日玫瑰花园 · yigezhang.com)
- * Built on the MIT-licensed papercraft engine (credit: xikhar/papercraft):
- * - Wide macro view with gentle, comfortable tilt-shift depth softening
- * - Continuous printed watercolor spring meadow ground running past every edge
- * - Extruded matte cardstock pieces with real thickness, cut edges, kraft backs & PCSS coloured shadows
- * - Rich courtyard landmarks: Sunlit Studio Cottage, Botanical Rose Greenhouse, Arched Garden Bridge,
- *   Lily Pond & Jetty, Stone Well, Outdoor Easel Nook, Streamside Guitar Nook, Climbing-Rose Arbors,
- *   Blossom & Olive Cross-Trees, Layered Floral Hedges, Stone Lanterns, Benches & Distant Layered Hills
+ * Faithfully translated from Yige's approved Japanese Translucent Watercolor Master Blueprint
+ * onto the MIT-licensed papercraft engine (credit: xikhar/papercraft):
+ *
+ * 8 Hero Interactive Landmarks (uncluttered, zero cropped structures, 100% dry clearance):
+ *  1. Two-story French cream studio house + fenced wooden terrace with desk, laptop & chair (upper-left)
+ *  2. Oval lily pond + wooden plank deck + watercolor painter's easel ON TOP of the deck (lower-left)
+ *  3. Arched wooden footbridge + wooden garden bench & leaning acoustic guitar (mid-right)
+ *  4. Pale-sage glass botanical rose conservatory + single open-bottom climbing-rose arch (upper-right)
+ *  5. Central stepping-stone patio + printed woven rug + paper-cut ginger cat (lower-center)
+ *  6. Large gingham picnic blanket + woven picnic basket & tea set in front of windmill (upper-center)
+ *  7. Petite vintage French pastel-blue garden postbox at footpath bend (mid-center)
+ *  8. Miniature wooden paper windmill pavilion with rotating paper sails (upper-center rise)
  */
 
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { makeCard, layeredCard, boxFold, clusterLayout, platform } from 'papercraft/lib/paperkit-3d.js';
+import {
+  makeCard,
+  layeredCard,
+  boxFold,
+  prismFold,
+  platform,
+  imageCard,
+} from 'papercraft/lib/paperkit-3d.js';
 import * as EX from 'papercraft/examples/countryside.js';
-import { boxHouse, bridge } from 'papercraft/examples/built-ground.js';
+import { bridge } from 'papercraft/examples/built-ground.js';
 import { createLife } from 'papercraft/lib/paper-life.js';
 import { createHarness } from 'papercraft/harness.js';
 
-// ---- 1. Fresh Spring Rose Garden Palette ----
+// ---- 1. Japanese Translucent Watercolor Palette (from approved Plan 1 × Plan 3 Master Blueprint) ----
 const C = {
-  ground: '#bccd8e',
-  washCool: '#a4ba79',
-  washWarm: '#cfd99f',
-  path: '#f5ecd9',
-  stream: '#62b3b8',
-  streamDeep: '#3d8b93',
-  foam: '#f7f1e1',
+  ground: '#c7d8b6',
+  washCool: '#b6cba3',
+  washWarm: '#dae5c7',
+  washHill: '#c0d2ad',
+  path: '#faf5e8',
+  pathEdge: '#d8ceb9',
 
-  rosePink: '#df788e',
-  sakuraBlush: '#efa4b2',
-  peachBloom: '#f0b190',
-  roseCream: '#f6e4bf',
-  roseDeep: '#c45873',
-  wisteria: '#a187c0',
+  stream: '#9bc8cc',
+  streamDeep: '#7cb1b8',
+  streamBank: '#f4eedd',
+  foam: '#fbf8f0',
 
-  sageDark: '#477656',
-  sageMid: '#6b9460',
-  sageLight: '#92b372',
-  meadowEdge: '#7b9c5c',
-  hillGreen: '#8fae7a',
+  wall: '#faf3e3',
+  wallShade: '#ece2cc',
+  roofTerracotta: '#ce867a',
+  roofDeep: '#b56d62',
+  glassLight: '#e3efe8',
+  glassMint: '#c5dacd',
+  glassFrame: '#748f79',
+  windowGlow: '#ffd478',
 
-  bark: '#6e4730',
-  wall: '#f4e8d2',
-  roofRose: '#ce6e60',
-  roofTerracotta: '#b96754',
-  glassMint: '#cfe5dc',
-  windowGlow: '#ffcb6b',
-  doorTeal: '#4c8075',
-  stone: '#c7baa3',
-  wood: '#b07b4d',
-  ink: '#3a281d',
+  woodLight: '#e3c79e',
+  wood: '#cfa87d',
+  woodDark: '#a97e56',
+  bark: '#83644e',
+
+  sakuraBase: '#f3bec7',
+  sakuraMid: '#e99aa9',
+  rosePink: '#df8396',
+  roseDeep: '#c8667c',
+  magnoliaCream: '#fbf5e6',
+  magnoliaShade: '#efe3ca',
+
+  cypressLight: '#91b086',
+  cypressMid: '#77986f',
+  cypressDark: '#5e7e59',
+  shrubSage: '#9bb68d',
+  shrubDeep: '#7a986e',
+  lavender: '#a997c7',
+  lavenderDeep: '#8874ad',
+
+  postboxBlue: '#a3c7d4',
+  postboxDark: '#7ca4b3',
+  ginghamRose: '#d89b8e',
+  rugBase: '#dec3a5',
+  rugBorder: '#b98b70',
+
+  ink: '#5a4d42',
 };
 
-const SPRING_MOODS = {
+const GARDEN_MOODS = {
   golden: {
-    key: '#ffca8c',
-    ki: 3.35,
-    dir: [-0.84, 0.5, 0.5],
-    fill: '#c7bedb',
-    fi: 0.85,
-    sky: '#ffe8cc',
-    skyG: '#8f7d6e',
-    si: 0.45,
-    leak: '#945539',
-    glow: 0.85,
+    key: '#ffcf98',
+    ki: 3.05,
+    dir: [-0.84, 0.48, 0.52],
+    fill: '#d6cee4',
+    fi: 0.95,
+    sky: '#ffecd4',
+    skyG: '#998977',
+    si: 0.5,
+    leak: '#9c6848',
+    glow: 0.95,
     lamp: 3.4,
-    post: { exposure: 0.89, tint: [1.03, 0.99, 0.97], saturation: 1.02, haze: '#e8c494' },
+    post: {
+      exposure: 0.92,
+      tint: [1.03, 0.99, 0.96],
+      saturation: 1.03,
+      haze: '#ecd1a8',
+    },
   },
   night: {
-    key: '#c6d6ff',
-    ki: 1.55,
-    fill: '#7890d2',
-    fi: 0.72,
-    sky: '#3c58b2',
-    skyG: '#23263e',
+    key: '#c8d8ff',
+    ki: 1.5,
+    fill: '#7d95d4',
+    fi: 0.76,
+    sky: '#3c58b0',
+    skyG: '#252942',
     si: 0.85,
-    leak: '#28388c',
+    leak: '#2a3c8c',
     wrap: 0.42,
-    glow: 1.55,
-    lamp: 5.6,
+    glow: 1.65,
+    lamp: 5.4,
     post: {
-      exposure: 0.96,
+      exposure: 0.97,
       tint: [0.98, 0.98, 1.03],
-      saturation: 1.1,
-      haze: '#111e4a',
-      hazeStart: 22,
-      hazeEnd: 74,
-      hazeAmount: 0.78,
-      vignette: 0.12,
-      vignetteColor: '#0b0e28',
-      shadowTint: '#16204d',
+      saturation: 1.08,
+      haze: '#162452',
+      hazeStart: 24,
+      hazeEnd: 82,
+      hazeAmount: 0.72,
+      vignette: 0.1,
+      vignetteColor: '#0e132f',
+      shadowTint: '#1a2554',
       shadowLift: 0.04,
     },
   },
 };
 
-// Leading lines: gentle meandering garden stream & cream courtyard footpath crossing once at the bridge
-const streamX = (z) => -23.5 - z * 0.68 + Math.sin(z * 0.14) * 2.8 + Math.sin(z * 0.23 + 1.8) * 2.1;
-const pathX = (z) => 5.5 + z * 0.62 + Math.sin(z * 0.13 + 0.9) * 2.3 + Math.sin(z * 0.21 + 0.3) * 2.3;
+// ---- 2. Smooth Spline Geometry Matching the Approved Blueprint ----
+function catmullRom1D(pts, z) {
+  if (z <= pts[0][0]) return pts[0][1];
+  const last = pts.length - 1;
+  if (z >= pts[last][0]) return pts[last][1];
+  let i = 0;
+  while (i < last - 1 && z > pts[i + 1][0]) i++;
+  const p0 = pts[Math.max(0, i - 1)];
+  const p1 = pts[i];
+  const p2 = pts[i + 1];
+  const p3 = pts[Math.min(last, i + 2)];
+  const t = (z - p1[0]) / Math.max(1e-5, p2[0] - p1[0]);
+  const t2 = t * t;
+  const t3 = t2 * t;
+  return (
+    0.5 *
+    (2 * p1[1] +
+      (-p0[1] + p2[1]) * t +
+      (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+      (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+  );
+}
 
-export function mountSpringGarden() {
+function samplePolyline2D(ctrl, stepsPerSeg = 14) {
+  const out = [];
+  const n = ctrl.length;
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = ctrl[Math.max(0, i - 1)];
+    const p1 = ctrl[i];
+    const p2 = ctrl[i + 1];
+    const p3 = ctrl[Math.min(n - 1, i + 2)];
+    for (let s = 0; s < stepsPerSeg; s++) {
+      const t = s / stepsPerSeg;
+      const t2 = t * t;
+      const t3 = t2 * t;
+      const x =
+        0.5 *
+        (2 * p1[0] +
+          (-p0[0] + p2[0]) * t +
+          (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+          (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+      const z =
+        0.5 *
+        (2 * p1[1] +
+          (-p0[1] + p2[1]) * t +
+          (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+          (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+      out.push([x, z]);
+    }
+  }
+  out.push(ctrl[n - 1]);
+  return out;
+}
+
+// Misty cerulean S-stream curving from top-right-of-center down under the wooden footbridge to lower-right
+const STREAM_CTRL = [
+  [-52, 18.0],
+  [-36, 12.2],
+  [-25, 6.2],
+  [-16, 10.6],
+  [-7.5, 6.8],
+  [0.5, 10.4],
+  [7.8, 14.0],
+  [14.8, 10.6],
+  [24.0, 15.6],
+  [42.0, 21.5],
+];
+const streamX = (z) => catmullRom1D(STREAM_CTRL, z);
+
+// Main cream footpath: Studio House terrace -> past picnic & blue postbox -> over arched bridge -> Conservatory rose arch
+const FOOTPATH_CTRL = [
+  [-13.0, -7.2],
+  [-8.2, -4.4],
+  [-2.6, -3.2],
+  [1.8, -1.2],
+  [4.8, 1.8],
+  [7.6, 1.6],
+  [10.5, 0.4],
+  [14.2, -1.8],
+  [16.6, -5.8],
+  [18.8, -10.5],
+];
+const FOOTPATH_PTS = samplePolyline2D(FOOTPATH_CTRL, 16);
+
+// Landmark world anchors
+const POND = { x: -12.6, z: 3.8, rx: 6.7, rz: 4.2 };
+const RUG = { x: 2.6, z: 8.2, w: 3.9, h: 2.9, rot: -0.14 };
+const PICNIC = { x: -1.4, z: -7.2, w: 5.5, h: 4.1, rot: -0.18 };
+const BRIDGE_Z = 0.4;
+
+function loadImage(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+export async function mountSpringGarden() {
+  const catNapImg = await loadImage('./assets/paper/cat-nap.webp');
+
   const H = createHarness({
     ground: C.ground,
-    stock: '#faf4e6',
-    // Expanded wider framing so the entire lush spring courtyard breathes in view
-    view: { pitch: 44, dist: 78, target: [0.5, 1.5, -7.5], fov: 29 },
-    bounds: { x0: -80, x1: 80, z0: -76, z1: 48 },
-    moods: SPRING_MOODS,
+    stock: '#fbf8f0',
+    // Wide, balanced framing so house roof, glasshouse, and surrounding botanical groves sit comfortably inside view
+    view: { pitch: 45, dist: 76, target: [1.0, 1.4, -2.5], fov: 28 },
+    bounds: { x0: -78, x1: 78, z0: -68, z1: 48 },
+    moods: GARDEN_MOODS,
     light: {
-      key: '#fff0cf',
-      keyIntensity: 3.15,
-      keyDir: [-0.76, 0.96, 0.56],
-      fill: '#eef0f6',
-      fillIntensity: 0.98,
-      sky: '#f8f5e8',
-      ground: '#a7ad84',
-      skyIntensity: 0.48,
-      leak: '#7c7648',
+      key: '#fff6e2',
+      keyIntensity: 2.85,
+      keyDir: [-0.74, 0.98, 0.56],
+      fill: '#eef4f8',
+      fillIntensity: 1.15,
+      sky: '#fcfaf2',
+      ground: '#b3c49d',
+      skyIntensity: 0.52,
+      leak: '#7c9472',
     },
-    // Much wider crisp focus band & gentle subtle tilt-shift softening (zero harsh blur!)
+    // Wide crisp focus band with gentle subtle tilt-shift edge softening
     lens: {
-      focusBand: 0.52,
-      ramp: 0.44,
-      maxBlur: 5.2,
-      nearGain: 1.0,
-      farGain: 0.72,
-      depthWeight: 0.5,
-      exposure: 0.96,
+      focusBand: 0.58,
+      ramp: 0.46,
+      maxBlur: 4.2,
+      nearGain: 0.9,
+      farGain: 0.65,
+      depthWeight: 0.45,
+      exposure: 0.98,
+      contrast: 1.08,
       tint: [1.0, 1.01, 0.99],
       saturation: 1.02,
-      haze: '#dce6c8',
-      hazeStart: 42,
-      hazeEnd: 115,
-      hazeAmount: 0.2,
-      shadowTint: '#596b45',
+      greenDesat: 0.12,
+      haze: '#e6efda',
+      hazeStart: 46,
+      hazeEnd: 122,
+      hazeAmount: 0.16,
+      shadowTint: '#5e7652',
     },
     play: false,
-    autoOpen: true,
+    autoOpen: false, // Controlled cleanly in one place so clicking open ground & Spacebar stay 100% synced
     crossTurn: 24,
   });
 
   const { walk } = H;
+  const D = P2.draw2;
   let RES = 1;
   const popup = (pts, paint, o = {}) => H.popup(pts, paint, { res: RES, ...o });
 
-  // ---- 2. Printed Spring Meadow Cotton Ground ----
-  const POND = { x: pathX(-2.5) - 9.8, z: -2.8, rx: 5.8, rz: 3.2 };
-  const inPond = (x, z, k = 1) => ((x - POND.x) / (POND.rx * k)) ** 2 + ((z - POND.z) / (POND.rz * k)) ** 2 < 1;
+  // ---- 3. Printed Japanese Watercolor Cotton Ground ----
+  const inPond = (x, z, k = 1) =>
+    ((x - POND.x) / (POND.rx * k)) ** 2 + ((z - POND.z) / (POND.rz * k)) ** 2 < 1;
+
   const pondPts = (k) =>
-    Array.from({ length: 40 }, (_, i) => {
-      const a = (i / 40) * Math.PI * 2;
-      const w = 1 + 0.06 * Math.sin(a * 3 + 0.8) + 0.04 * Math.sin(a * 5);
+    Array.from({ length: 44 }, (_, i) => {
+      const a = (i / 44) * Math.PI * 2;
+      const w = 1 + 0.045 * Math.sin(a * 3 + 0.7) + 0.025 * Math.sin(a * 5);
       return [POND.x + Math.cos(a) * POND.rx * k * w, POND.z + Math.sin(a) * POND.rz * k * w];
     });
 
-  // Central courtyard garden patio (future nap home for our Paper Cat!)
-  const PLAZA = { x: pathX(2.5) + 0.5, z: 2.5, r: 3.6 };
-
-  // Secondary flower-bed lawn patches printed into the cotton sheet for visual richness
-  const flowerLawns = [
-    [16.5, -14.5, 9.5, 6.2, 0.18],
-    [19.0, 2.0, 8.8, 5.8, -0.22],
-    [-21.0, -5.5, 9.0, 6.0, 0.24],
+  // Curated stepping stones around the woven cat rug, to the pond deck, to the main path, and toward foreground
+  const STEPPING_STONES = [
+    // Ring around the woven rug
+    [2.5, 5.5, 0.85, 0.56, 0.08],
+    [4.6, 6.1, 0.82, 0.54, 0.48],
+    [5.8, 7.6, 0.78, 0.55, 1.1],
+    [5.6, 9.4, 0.84, 0.56, -0.55],
+    [4.1, 10.6, 0.86, 0.55, -0.15],
+    [2.0, 10.9, 0.82, 0.54, 0.12],
+    [0.1, 10.2, 0.84, 0.56, 0.52],
+    [-0.6, 8.6, 0.8, 0.55, 1.25],
+    [0.0, 6.9, 0.82, 0.54, -0.65],
+    [1.1, 5.8, 0.78, 0.52, -0.25],
+    // Connector north-east up to main path before bridge
+    [4.4, 4.3, 0.76, 0.5, 0.35],
+    [5.6, 3.3, 0.78, 0.52, 0.25],
+    // Connector west to wooden pond deck
+    [-2.0, 8.4, 0.78, 0.52, -0.12],
+    [-3.7, 7.9, 0.8, 0.52, 0.14],
+    [-5.3, 7.2, 0.76, 0.5, 0.28],
+    // Playful foreground stepping-stone trail meandering south
+    [1.1, 12.2, 0.82, 0.54, 0.18],
+    [-0.4, 13.5, 0.86, 0.56, -0.24],
+    [0.7, 14.9, 0.78, 0.52, 0.22],
+    [-1.1, 16.0, 0.84, 0.55, -0.18],
+    [-0.2, 17.6, 0.82, 0.52, 0.15],
+    [-1.8, 19.0, 0.8, 0.52, -0.2],
   ];
 
-  H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon, drifts }) => {
-    washes([C.washCool, C.washCool, C.washWarm, C.washWarm, '#c6d699']);
+  H.printGround(({ g, ppu, X, Z, rnd, washes, torn, band, ribbon }) => {
+    // Airy celadon watercolor meadow washes
+    washes([C.washCool, C.washWarm, C.washWarm, C.washHill, '#cee0bd']);
 
-    // Soft manicured sunlit flower-garden patches
-    for (const [fx, fz, fw, fd, fa] of flowerLawns) {
-      const ca = Math.cos(fa), sa = Math.sin(fa);
-      const corner = ([u, v]) => [fx + u * ca - v * sa, fz + u * sa + v * ca];
-      torn([[-fw / 2, -fd / 2], [fw / 2, -fd / 2], [fw / 2, fd / 2], [-fw / 2, fd / 2]].map(corner), P2.rgba('#d8e1a6', 0.65));
-    }
+    // Gentle sunlit background hillside ribbons at the far upper meadow (no hard crop!)
+    torn(
+      [
+        [-76, -66],
+        [76, -66],
+        [76, -24],
+        [34, -27],
+        [4, -22],
+        [-28, -28],
+        [-76, -22],
+      ],
+      P2.rgba('#d5e3c1', 0.58)
+    );
+    torn(
+      [
+        [-76, -66],
+        [76, -66],
+        [76, -34],
+        [20, -32],
+        [-14, -36],
+        [-76, -31],
+      ],
+      P2.rgba('#b7cca5', 0.45)
+    );
 
-    // Torn-paper meandering garden stream
-    torn(band(streamX, (z) => 2.95 + Math.sin(z * 0.38) * 0.16), '#f2ead4');
-    torn(band(streamX, (z) => 2.4 + Math.sin(z * 0.3 + 1.0) * 0.18), C.stream, 'rgba(250,245,230,0.38)');
-    ribbon(streamX, 2.1, P2.rgba(C.streamDeep, 0.5), undefined, undefined, 0.4);
-    for (let k = 0, n = Math.round(2.4 * (H.bounds.z1 - H.bounds.z0)); k < n; k++) {
+    // Misty cerulean S-stream with torn sand-cream bank & gentle watercolor ripples
+    torn(band(streamX, (z) => 2.65 + Math.sin(z * 0.35) * 0.16), C.streamBank);
+    torn(band(streamX, (z) => 2.15 + Math.sin(z * 0.28 + 0.9) * 0.16), C.stream, 'rgba(90, 77, 66, 0.22)');
+    ribbon(streamX, 1.55, P2.rgba(C.streamDeep, 0.36), undefined, undefined, 0.35);
+
+    for (let k = 0, n = Math.round(2.0 * (H.bounds.z1 - H.bounds.z0)); k < n; k++) {
       const z = H.bounds.z0 + rnd() * (H.bounds.z1 - H.bounds.z0);
-      const x = streamX(z) + (rnd() - 0.5) * 3.4;
-      const l = (0.55 + rnd() * 1.0) * ppu;
+      const x = streamX(z) + (rnd() - 0.5) * 2.8;
+      const l = (0.55 + rnd() * 0.95) * ppu;
       const pale = k % 3 !== 0;
-      g.strokeStyle = pale ? P2.rgba(C.foam, 0.86) : P2.rgba(C.streamDeep, 0.65);
-      g.lineWidth = pale ? 0.11 * ppu : 0.08 * ppu;
-      g.beginPath();
-      g.moveTo(X(x) - l / 2, Z(z));
-      g.quadraticCurveTo(X(x), Z(z) - 0.1 * ppu, X(x) + l / 2, Z(z));
-      g.stroke();
-    }
-
-    // Spring lily pond with floating lotus pads & tiny pink/cream blooms
-    torn(pondPts(1.12), '#f2ead4');
-    torn(pondPts(1.0), C.stream, 'rgba(250,245,230,0.35)');
-    torn(pondPts(0.58), P2.rgba(C.streamDeep, 0.45), 'rgba(0,0,0,0)');
-    for (let k = 0; k < 68; k++) {
-      const a = rnd() * 6.283;
-      const r = Math.sqrt(rnd()) * 0.84;
-      const x = POND.x + Math.cos(a) * POND.rx * r;
-      const z = POND.z + Math.sin(a) * POND.rz * r;
-      const l = (0.4 + rnd() * 0.65) * ppu;
-      g.strokeStyle = P2.rgba(C.foam, 0.8);
-      g.lineWidth = 0.09 * ppu;
+      g.strokeStyle = pale ? P2.rgba(C.foam, 0.82) : P2.rgba(C.streamDeep, 0.48);
+      g.lineWidth = (pale ? 0.095 : 0.07) * ppu;
       g.beginPath();
       g.moveTo(X(x) - l / 2, Z(z));
       g.quadraticCurveTo(X(x), Z(z) - 0.09 * ppu, X(x) + l / 2, Z(z));
       g.stroke();
     }
-    for (let k = 0; k < 12; k++) {
+
+    // Oval lily pond with floating sage lily pads & blush/cream lotus blooms
+    torn(pondPts(1.09), C.streamBank);
+    torn(pondPts(1.0), C.stream, 'rgba(90, 77, 66, 0.24)');
+    torn(pondPts(0.62), P2.rgba(C.streamDeep, 0.32), 'rgba(0,0,0,0)');
+
+    for (let k = 0; k < 44; k++) {
       const a = rnd() * 6.283;
-      const r = 0.48 + rnd() * 0.36;
+      const r = Math.sqrt(rnd()) * 0.82;
       const x = POND.x + Math.cos(a) * POND.rx * r;
       const z = POND.z + Math.sin(a) * POND.rz * r;
-      const rr = (0.36 + rnd() * 0.2) * ppu;
-      g.fillStyle = '#5c8c57';
+      const l = (0.4 + rnd() * 0.6) * ppu;
+      g.strokeStyle = P2.rgba(C.foam, 0.78);
+      g.lineWidth = 0.08 * ppu;
       g.beginPath();
-      g.moveTo(X(x), Z(z));
-      g.arc(X(x), Z(z), rr, a, a + 5.6);
+      g.moveTo(X(x) - l / 2, Z(z));
+      g.quadraticCurveTo(X(x), Z(z) - 0.08 * ppu, X(x) + l / 2, Z(z));
+      g.stroke();
+    }
+
+    // Curated lily pads (clear of the southeast wooden deck!)
+    const lilySpots = [
+      [-0.56, -0.22, 0.58, true, '#f5c2cc'],
+      [-0.32, 0.24, 0.64, true, '#fbf4e2'],
+      [-0.12, -0.42, 0.5, false, null],
+      [-0.68, 0.16, 0.48, false, null],
+      [0.12, -0.34, 0.54, true, '#f7d5dc'],
+      [-0.45, 0.48, 0.5, false, null],
+      [-0.08, 0.54, 0.58, true, '#fbf4e2'],
+      [0.26, -0.52, 0.44, false, null],
+      [-0.22, -0.02, 0.52, true, '#f5c2cc'],
+    ];
+    for (const [ux, uz, rU, hasBloom, bloomCol] of lilySpots) {
+      const lx = POND.x + ux * POND.rx;
+      const lz = POND.z + uz * POND.rz;
+      const rr = rU * ppu;
+      const notch = rnd() * 6.28;
+      g.fillStyle = '#89ad7d';
+      g.strokeStyle = P2.rgba(C.ink, 0.35);
+      g.lineWidth = 0.045 * ppu;
+      g.beginPath();
+      g.moveTo(X(lx), Z(lz));
+      g.arc(X(lx), Z(lz), rr, notch, notch + 5.65);
       g.closePath();
       g.fill();
-      if (k % 2 === 0) {
-        g.fillStyle = k % 4 === 0 ? '#f3b2c0' : '#f8e6cb';
+      g.stroke();
+      if (hasBloom) {
+        g.fillStyle = bloomCol;
+        for (let p = 0; p < 6; p++) {
+          const pa = (p / 6) * 6.283;
+          g.beginPath();
+          g.ellipse(
+            X(lx) + Math.cos(pa) * rr * 0.28,
+            Z(lz) + Math.sin(pa) * rr * 0.22,
+            rr * 0.24,
+            rr * 0.12,
+            pa,
+            0,
+            7
+          );
+          g.fill();
+        }
+        g.fillStyle = '#f2ce7c';
         g.beginPath();
-        g.arc(X(x) + rr * 0.28, Z(z) - rr * 0.18, rr * 0.3, 0, 7);
+        g.arc(X(lx), Z(lz), rr * 0.14, 0, 7);
         g.fill();
       }
     }
 
-    // Winding cream cotton garden footpath + soft moss border
-    torn(band(pathX, (z) => 1.32 + Math.sin(z * 0.45) * 0.14), C.path);
-    ribbon(pathX, 0.75, P2.rgba('#fcf6e8', 0.5), undefined, undefined, 0.2);
-    for (const sd of [-1, 1]) {
-      ribbon((z) => pathX(z) + sd * (1.52 + Math.sin(z * 0.45) * 0.14), 0.38, P2.rgba(P2.shade(C.meadowEdge, -0.12), 0.24), undefined, undefined, 0.15);
-    }
+    // Winding cream garden footpath (Studio House Terrace -> Bridge -> Glass Conservatory)
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    // Soft graphite-tan outline
+    g.strokeStyle = P2.rgba(C.pathEdge, 0.65);
+    g.lineWidth = 2.65 * ppu;
+    g.beginPath();
+    FOOTPATH_PTS.forEach(([px, pz], idx) => (idx ? g.lineTo(X(px), Z(pz)) : g.moveTo(X(px), Z(pz))));
+    g.stroke();
+    // Main cream footpath fill
+    g.strokeStyle = C.path;
+    g.lineWidth = 2.32 * ppu;
+    g.stroke();
+    // Bright sunlit cream inner centerline
+    g.strokeStyle = P2.rgba('#fffdf6', 0.55);
+    g.lineWidth = 1.25 * ppu;
+    g.stroke();
+    g.restore();
 
-    // Round courtyard garden patio at PLAZA
-    const plazaPts = Array.from({ length: 28 }, (_, i) => {
-      const a = (i / 28) * Math.PI * 2;
-      return [PLAZA.x + Math.cos(a) * PLAZA.r, PLAZA.z + Math.sin(a) * PLAZA.r * 0.85];
-    });
-    torn(plazaPts, '#f5edd9', 'rgba(130, 148, 98, 0.28)');
-
-    // Path gravel grit
-    for (let k = 0, n = Math.round(18 * (H.bounds.z1 - H.bounds.z0)); k < n; k++) {
-      const z = H.bounds.z0 + rnd() * (H.bounds.z1 - H.bounds.z0);
-      const x = pathX(z) + (rnd() - 0.5) * 2.2;
-      const r = (0.045 + rnd() * 0.055) * ppu;
-      g.fillStyle = rnd() < 0.55 ? P2.rgba(P2.shade(C.path, -0.28), 0.5) : P2.rgba('#fff9eb', 0.72);
+    // Cream oval stepping stones around the cat rug, to the pond deck, and foreground
+    for (const [sx, sz, rx, rz, rot] of STEPPING_STONES) {
+      g.save();
+      g.translate(X(sx), Z(sz));
+      g.rotate(rot);
+      // Soft drop tint under stone
+      g.fillStyle = P2.rgba('#879d77', 0.42);
       g.beginPath();
-      g.ellipse(X(x), Z(z), r * 1.3, r, rnd() * 3, 0, 7);
+      g.ellipse(0.06 * ppu, 0.08 * ppu, rx * ppu, rz * ppu, 0, 0, 7);
       g.fill();
+      // Cream stone body
+      g.fillStyle = C.path;
+      g.strokeStyle = P2.rgba(C.ink, 0.32);
+      g.lineWidth = 0.055 * ppu;
+      g.beginPath();
+      g.ellipse(0, 0, rx * ppu, rz * ppu, 0, 0, 7);
+      g.fill();
+      g.stroke();
+      g.restore();
     }
 
-    // Scattered spring meadow grass blades & tiny pink/cream daisy drifts
-    drifts((x, y) => {
-      if (rnd() < 0.66) {
-        g.strokeStyle = P2.rgba(rnd() < 0.5 ? '#6d8a52' : '#89a363', 0.72);
-        g.lineWidth = 1.4;
+    // Printed Woven Tapestry Rug in the central stepping-stone patio (Landmark 5)
+    {
+      g.save();
+      g.translate(X(RUG.x), Z(RUG.z));
+      g.rotate(RUG.rot);
+      const rw = RUG.w * ppu;
+      const rh = RUG.h * ppu;
+      // Soft ground contact shadow
+      g.fillStyle = P2.rgba('#6c7f5f', 0.35);
+      g.fillRect(-rw / 2 + 0.1 * ppu, -rh / 2 + 0.12 * ppu, rw, rh);
+      // Cream tassels on left & right ends
+      g.strokeStyle = '#f6eedc';
+      g.lineWidth = 0.06 * ppu;
+      for (let i = -8; i <= 8; i++) {
+        const ty = (i / 8) * (rh * 0.44);
         g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x + (rnd() - 0.5) * 3, y - 4.5 - rnd() * 4.5);
+        g.moveTo(-rw / 2 - 0.18 * ppu, ty);
+        g.lineTo(-rw / 2, ty);
+        g.moveTo(rw / 2, ty);
+        g.lineTo(rw / 2 + 0.18 * ppu, ty);
+        g.stroke();
+      }
+      // Woven rug outer border & inner cream-oatmeal diamond tapestry
+      g.fillStyle = C.rugBase;
+      g.fillRect(-rw / 2, -rh / 2, rw, rh);
+      g.strokeStyle = C.rugBorder;
+      g.lineWidth = 0.16 * ppu;
+      g.strokeRect(-rw / 2 + 0.16 * ppu, -rh / 2 + 0.16 * ppu, rw - 0.32 * ppu, rh - 0.32 * ppu);
+      g.fillStyle = '#efe5d3';
+      g.fillRect(-rw * 0.34, -rh * 0.32, rw * 0.68, rh * 0.64);
+      // Delicate woven geometric diamond motif
+      g.strokeStyle = P2.rgba(C.rugBorder, 0.72);
+      g.lineWidth = 0.07 * ppu;
+      g.beginPath();
+      g.moveTo(0, -rh * 0.24);
+      g.lineTo(rw * 0.22, 0);
+      g.lineTo(0, rh * 0.24);
+      g.lineTo(-rw * 0.22, 0);
+      g.closePath();
+      g.stroke();
+      g.strokeStyle = P2.rgba(C.ink, 0.38);
+      g.lineWidth = 0.05 * ppu;
+      g.strokeRect(-rw / 2, -rh / 2, rw, rh);
+      g.restore();
+    }
+
+    // Large Pastel Rose-Terracotta Gingham Picnic Blanket in front of the Windmill (Landmark 6)
+    {
+      g.save();
+      g.translate(X(PICNIC.x), Z(PICNIC.z));
+      g.rotate(PICNIC.rot);
+      const pw = PICNIC.w * ppu;
+      const ph = PICNIC.h * ppu;
+      // Subtle grounded shadow
+      g.fillStyle = P2.rgba('#6c7f5f', 0.32);
+      g.fillRect(-pw / 2 + 0.1 * ppu, -ph / 2 + 0.12 * ppu, pw, ph);
+      // Cream linen cloth base
+      g.fillStyle = '#fcf8ee';
+      g.fillRect(-pw / 2, -ph / 2, pw, ph);
+      // Clip gingham stripes cleanly inside blanket
+      g.save();
+      g.beginPath();
+      g.rect(-pw / 2, -ph / 2, pw, ph);
+      g.clip();
+      const cols = 10;
+      const rows = 8;
+      const cw = pw / cols;
+      const ch = ph / rows;
+      g.fillStyle = P2.rgba(C.ginghamRose, 0.34);
+      for (let i = 0; i < cols; i += 2) g.fillRect(-pw / 2 + i * cw, -ph / 2, cw, ph);
+      for (let j = 0; j < rows; j += 2) g.fillRect(-pw / 2, -ph / 2 + j * ch, pw, ch);
+      g.restore();
+      // Fine warm pencil hem border
+      g.strokeStyle = P2.rgba(C.ink, 0.36);
+      g.lineWidth = 0.055 * ppu;
+      g.strokeRect(-pw / 2, -ph / 2, pw, ph);
+      g.restore();
+    }
+
+    // Subtle hand-painted spring grass tufts & rare tiny meadow flowers (light, uncluttered!)
+    for (let k = 0; k < 420; k++) {
+      const gx = H.bounds.x0 + rnd() * (H.bounds.x1 - H.bounds.x0);
+      const gz = H.bounds.z0 + rnd() * (H.bounds.z1 - H.bounds.z0);
+      if (Math.abs(gx - streamX(gz)) < 3.4 || inPond(gx, gz, 1.15)) continue;
+      const px = X(gx);
+      const py = Z(gz);
+      if (rnd() < 0.78) {
+        g.strokeStyle = P2.rgba('#7b986a', 0.45);
+        g.lineWidth = 1.25;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px + (rnd() - 0.5) * 3, py - 4 - rnd() * 3.5);
         g.stroke();
       } else {
-        g.fillStyle = rnd() < 0.45 ? '#f7ead6' : rnd() < 0.75 ? '#e99aae' : '#f2c886';
-        for (let q = 0; q < 5; q++) {
-          const t = (q / 5) * 6.283;
-          g.beginPath();
-          g.arc(x + Math.cos(t) * 2.1, y + Math.sin(t) * 2.1, 1.55, 0, 7);
-          g.fill();
-        }
+        g.fillStyle = rnd() < 0.55 ? '#fbf4e2' : '#f1b3bf';
+        g.beginPath();
+        g.arc(px, py, 2.2, 0, 7);
+        g.fill();
       }
-    });
+    }
   });
 
-  // ---- 3. Bespoke Hand-Printed Spring Rose Garden Cardstock Pieces ----
-  let rnd = P2.rng(2026);
-  const D = P2.draw2;
+  // ---- 4. Water & Path Clearance Helpers ----
+  const streamDist = (x, z) => {
+    let d = 1e9;
+    for (let s = -6; s <= 6; s += 0.3) d = Math.min(d, Math.hypot(x - streamX(z + s), s));
+    return d;
+  };
+  const isDry = (x, z, margin = 3.6) => streamDist(x, z) > margin && !inPond(x, z, 1.18);
+
+  // ---- 5. Bespoke Japanese-Watercolor Cardstock Piece Printers ----
+  const rnd = P2.rng(202608);
   const between = (a, b) => a + rnd() * (b - a);
-  const mound = (w, h, lobes = 7, depth = 0.18) => P2.shape.mound(rnd, { w, h, lobes, depth });
-  const tuft = (w, h, n) => P2.shape.mound(rnd, { w, h, lobes: n, depth: 0.42 });
-  const peak = (w, h, lean = 0.15) => {
-    const p = [[w / 2, 0]];
-    for (let i = 1; i < 28; i++) {
-      const t = i / 28, x = w / 2 - t * w, k = Math.min(1, Math.abs(x / (w / 2) - lean));
-      p.push([x, h * (1 - Math.pow(k, 1.7)) * (0.95 + 0.05 * Math.sin(t * 11))]);
-    }
-    p.push([-w / 2, 0]);
-    return p;
+  const mound = (w, h, lobes = 7, depth = 0.16) => P2.shape.mound(rnd, { w, h, lobes, depth });
+  const tuft = (w, h, n = 7) => P2.shape.mound(rnd, { w, h, lobes: n, depth: 0.44 });
+
+  const paintPlanks = (col, n = 4, vertical = false) => (P) => {
+    const { box, g } = P;
+    P.gradient(P2.shade(col, 0.1), P2.shade(col, -0.08), 0.5);
+    P.felt(0.55);
+    P.layer(
+      (gg) => {
+        for (let i = 0; i < n; i++) {
+          gg.fillStyle = i % 2 ? P2.shade(col, -0.05) : P2.shade(col, 0.04);
+          const f0 = i / n;
+          const f1 = (i + 1) / n;
+          if (vertical) {
+            gg.fillRect(box.x0 + box.w * f0 + box.w * 0.01, box.y0 - 0.1, box.w * (f1 - f0) - box.w * 0.02, box.h + 0.2);
+          } else {
+            gg.fillRect(box.x0 - 0.1, box.y0 + box.h * f0 + box.h * 0.01, box.w + 0.2, box.h * (f1 - f0) - box.h * 0.02);
+          }
+        }
+      },
+      col,
+      { lip: 0.55, depth: 0.55 }
+    );
+    P.draw(() => {
+      g.strokeStyle = P2.rgba(C.ink, 0.28);
+      g.lineWidth = Math.max(0.025, box.w * 0.008);
+      for (let i = 1; i < n; i++) {
+        const f = i / n;
+        g.beginPath();
+        if (vertical) {
+          g.moveTo(box.x0 + box.w * f, box.y0);
+          g.lineTo(box.x0 + box.w * f, box.y1);
+        } else {
+          g.moveTo(box.x0, box.y0 + box.h * f);
+          g.lineTo(box.x1, box.y0 + box.h * f);
+        }
+        g.stroke();
+      }
+    });
+    P.innerShade(C.ink, { alpha: 0.18, blurPx: 5 });
   };
 
-  /** Spring Blossom / Sakura / Magnolia Cross-Tree */
-  function paintBlossomTree(baseCol, bloomCols, trunkCol = C.bark) {
+  /** Soft Japanese Watercolor Rounded Blossom Tree (Sakura / Magnolia) */
+  function paintWatercolorBlossomTree(baseCol, bloomCols, trunkCol = C.bark) {
     return (P) => {
       const { box, r, pts } = P;
-      const cy0 = box.y0 + box.h * 0.25;
+      const cy0 = box.y0 + box.h * 0.26;
       const cx = (box.x0 + box.x1) / 2;
       const rx = box.w / 2;
       const ry = (box.y1 - cy0) / 2;
       const cy = cy0 + ry;
       const st = P2.spanAt(pts, box.y0 + box.h * 0.03);
-      const T = Math.min(st ? (st[1] - st[0]) * 1.04 : box.w * 0.15, box.w * 0.16);
+      const T = Math.min(st ? (st[1] - st[0]) * 0.96 : box.w * 0.14, box.w * 0.15);
 
-      P.gradient(P2.shade(baseCol, 0.1), P2.shade(baseCol, -0.09), 0.55);
-      P.felt(0.95);
+      P.gradient(P2.shade(baseCol, 0.08), P2.shade(baseCol, -0.07), 0.55);
+      P.felt(0.75);
 
       const tips = [];
-      const sx = cx + (r() - 0.5) * T * 0.25;
-      const sy = cy0 + ry * 0.3;
-      P.layer((g) => {
-        P2.fillLimb(g, cx, box.y0 - box.h * 0.03, cx, (box.y0 + sy) / 2, sx, sy, T, T * 0.48);
-        for (let i = 0; i < 6; i++) {
-          const t = i / 5 - 0.5;
-          const a = t * 2.15 + (r() - 0.5) * 0.2;
-          const len = 0.72 + r() * 0.12;
-          const ex = sx + Math.sin(a) * rx * len;
-          const ey = sy + Math.cos(a) * (cy + ry * 0.64 - sy) * len;
-          const mx = sx + (ex - sx) * 0.32;
-          const my = sy + (ey - sy) * 0.7;
-          P2.fillLimb(g, sx, sy, mx, my, ex, ey, T * 0.34, T * 0.1);
-          tips.push([ex, ey]);
-        }
-      }, trunkCol, { lip: 0.75 });
+      const sx = cx + (r() - 0.5) * T * 0.22;
+      const sy = cy0 + ry * 0.28;
+      P.layer(
+        (g) => {
+          P2.fillLimb(g, cx, box.y0 - box.h * 0.03, cx, (box.y0 + sy) / 2, sx, sy, T, T * 0.44);
+          for (let i = 0; i < 5; i++) {
+            const t = i / 4 - 0.5;
+            const a = t * 2.0 + (r() - 0.5) * 0.2;
+            const len = 0.68 + r() * 0.12;
+            const ex = sx + Math.sin(a) * rx * len;
+            const ey = sy + Math.cos(a) * (cy + ry * 0.58 - sy) * len;
+            const mx = sx + (ex - sx) * 0.32;
+            const my = sy + (ey - sy) * 0.68;
+            P2.fillLimb(g, sx, sy, mx, my, ex, ey, T * 0.3, T * 0.09);
+            tips.push([ex, ey]);
+          }
+        },
+        trunkCol,
+        { lip: 0.65 }
+      );
 
       const placements = [...tips];
-      for (let guard = 0; placements.length < 22 && guard < 600; guard++) {
-        const px = cx + (r() - 0.5) * box.w * 0.86;
-        const py = cy0 + r() * (box.y1 - cy0) * 0.92;
-        if (((px - cx) / (rx * 0.88)) ** 2 + ((py - cy) / (ry * 0.88)) ** 2 > 1) continue;
-        if (placements.some(([ox, oy]) => Math.hypot(px - ox, py - oy) < box.w * 0.15)) continue;
+      for (let guard = 0; placements.length < 20 && guard < 500; guard++) {
+        const px = cx + (r() - 0.5) * box.w * 0.84;
+        const py = cy0 + r() * (box.y1 - cy0) * 0.9;
+        if (((px - cx) / (rx * 0.86)) ** 2 + ((py - cy) / (ry * 0.86)) ** 2 > 1) continue;
+        if (placements.some(([ox, oy]) => Math.hypot(px - ox, py - oy) < box.w * 0.16)) continue;
         placements.push([px, py]);
       }
 
-      const flR = box.w * 0.088;
+      const flR = box.w * 0.092;
       bloomCols.forEach((col, ci) => {
-        P.layer((g) => {
-          g.fillStyle = col;
-          placements.forEach(([px, py], idx) => {
-            if (idx % bloomCols.length !== ci) return;
-            const rr = flR * (0.85 + (idx % 3) * 0.12);
-            for (let p = 0; p < 5; p++) {
-              const a = (p / 5) * Math.PI * 2 + idx * 0.4;
-              g.beginPath();
-              g.arc(px + Math.cos(a) * rr * 0.55, py + Math.sin(a) * rr * 0.55, rr * 0.54, 0, 7);
-              g.fill();
-            }
-          });
-        }, col, { lip: 0.7, depth: 0.85 });
+        P.layer(
+          (g) => {
+            g.fillStyle = col;
+            placements.forEach(([px, py], idx) => {
+              if (idx % bloomCols.length !== ci) return;
+              const rr = flR * (0.85 + (idx % 3) * 0.12);
+              for (let p = 0; p < 5; p++) {
+                const a = (p / 5) * 6.283 + idx * 0.4;
+                g.beginPath();
+                g.arc(px + Math.cos(a) * rr * 0.52, py + Math.sin(a) * rr * 0.52, rr * 0.52, 0, 7);
+                g.fill();
+              }
+            });
+          },
+          col,
+          { lip: 0.55, depth: 0.65 }
+        );
       });
 
-      P.draw((g) => {
-        placements.forEach(([px, py], idx) => {
-          g.fillStyle = idx % 2 === 0 ? '#f6d887' : '#d8667c';
-          g.beginPath();
-          g.arc(px, py, flR * 0.25, 0, 7);
-          g.fill();
-        });
-      });
+      P.innerShade(C.ink, { alpha: 0.18, blurPx: 6 });
     };
   }
 
-  /** Climbing-Rose & Wisteria Arched Garden Trellis (clean open-bottom horseshoe arch) */
-  function roseArborPiece({ w = 5.4, h = 5.2, bloomCol = C.rosePink, bloomCol2 = C.roseCream } = {}) {
-    const hw = w * 0.31;
-    const outer = [
-      [-w / 2, 0],
-      [-hw, 0],
-      [-hw, h * 0.56],
-      ...Array.from({ length: 13 }, (_, i) => {
-        const a = Math.PI - (i / 12) * Math.PI;
-        return [Math.cos(a) * hw, h * 0.56 + Math.sin(a) * (h * 0.22)];
-      }),
-      [hw, 0],
-      [w / 2, 0],
-      [w / 2, h * 0.68],
-      ...Array.from({ length: 13 }, (_, i) => {
-        const a = (i / 12) * Math.PI;
-        return [Math.cos(a) * (w / 2), h * 0.68 + Math.sin(a) * (h * 0.32)];
-      }),
-      [-w / 2, h * 0.68],
-    ];
+  /** Slender Tall Watercolor Cypress / Pine Tree (matching the elongated conifers in the blueprint!) */
+  function cypressTreePiece(h = 9.2) {
+    const w = h * between(0.24, 0.3);
+    const pts = [];
+    const tw = w * 0.16;
+    const baseY = h * 0.12;
+    pts.push([-tw, 0], [tw, 0], [tw, baseY]);
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14;
+      const y = baseY + t * (h - baseY);
+      const profile = Math.sin(Math.pow(t, 0.72) * Math.PI) * (1 - 0.16 * t);
+      const wave = 1 + 0.06 * Math.sin(t * 22);
+      pts.push([(w * 0.5) * Math.max(0.05, profile) * wave, y]);
+    }
+    pts.push([0, h * 1.01]);
+    for (let i = 14; i >= 0; i--) {
+      const t = i / 14;
+      const y = baseY + t * (h - baseY);
+      const profile = Math.sin(Math.pow(t, 0.72) * Math.PI) * (1 - 0.16 * t);
+      const wave = 1 + 0.06 * Math.sin(t * 22 + 1.4);
+      pts.push([-(w * 0.5) * Math.max(0.05, profile) * wave, y]);
+    }
+    pts.push([-tw, baseY]);
 
     const paint = (P) => {
-      const { r } = P;
-      P.gradient(P2.shade(C.wood, 0.18), P2.shade(C.wood, -0.14), 0.5);
-      P.felt(0.7);
-      P.marks('hatch', { color: P2.shade(C.wood, -0.35), alpha: 0.42, size: 0.09, angle: 0.65 });
-      P.marks('hatch', { color: P2.shade(C.wood, -0.35), alpha: 0.42, size: 0.09, angle: -0.65 });
-
-      P.layer((g) => {
-        g.fillStyle = C.sageMid;
-        for (let i = 0; i < 24; i++) {
-          const t = i / 23;
-          const a = Math.PI - t * Math.PI;
-          const px = Math.cos(a) * (w * 0.41) + (r() - 0.5) * 0.35;
-          const py = h * 0.66 + Math.sin(a) * (h * 0.27) + (r() - 0.5) * 0.28;
-          g.beginPath();
-          g.ellipse(px, py, 0.38, 0.22, a, 0, 7);
-          g.fill();
-        }
-        for (const sx of [-w * 0.41, w * 0.41]) {
-          for (let y = 0.6; y < h * 0.66; y += 0.55) {
-            g.beginPath();
-            g.ellipse(sx + (r() - 0.5) * 0.2, y, 0.3, 0.18, r() * 2, 0, 7);
-            g.fill();
-          }
-        }
-      }, C.sageMid, { lip: 0.7 });
-
-      [bloomCol, bloomCol2].forEach((col, ci) => {
-        P.layer((g) => {
-          g.fillStyle = col;
-          for (let i = 0; i < 14; i++) {
-            if (i % 2 !== ci) continue;
-            const a = Math.PI - (i / 13) * Math.PI;
-            const px = Math.cos(a) * (w * 0.4) + (r() - 0.5) * 0.35;
-            const py = h * 0.65 + Math.sin(a) * (h * 0.25) + (r() - 0.5) * 0.3;
-            for (let p = 0; p < 5; p++) {
-              const pa = (p / 5) * 6.283;
-              g.beginPath();
-              g.arc(px + Math.cos(pa) * 0.16, py + Math.sin(pa) * 0.16, 0.16, 0, 7);
-              g.fill();
-            }
-          }
-        }, col, { lip: 0.75 });
-      });
-      P.innerShade(C.ink, { alpha: 0.26, blurPx: 6 });
-    };
-
-    return { outer, paint, w, h };
-  }
-
-  /** Folded-Paper Botanical Rose Glasshouse / Conservatory (inspired by spring-gardens-close.jpg!) */
-  function buildGlasshouse(x, z, yaw = 0.22) {
-    const paintGlassWall = (withDoor) => (P) => {
       const { box, g, r } = P;
-      P.gradient('#e9efe6', '#cfe0d4', 0.5);
-      P.felt(0.5);
-      // Lower stone/cream wainscoting
-      P.layer((gg) => {
-        gg.fillStyle = C.wall;
-        gg.fillRect(box.x0 - 0.1, box.y0 - 0.1, box.w + 0.2, box.h * 0.24);
-      }, C.wall, { lip: 0.6 });
-      // Printed potted pink roses seen inside the glasshouse!
-      P.layer((gg) => {
-        for (let i = 0; i < 5; i++) {
-          const px = box.x0 + box.w * (0.18 + i * 0.16);
-          const py = box.y0 + box.h * (0.3 + (i % 2) * 0.08);
-          gg.fillStyle = C.sageMid;
-          gg.beginPath();
-          gg.arc(px, py, box.w * 0.09, 0, 7);
-          gg.fill();
-          gg.fillStyle = i % 2 === 0 ? C.rosePink : C.sakuraBlush;
-          gg.beginPath();
-          gg.arc(px + (r() - 0.5) * 0.1, py + 0.15, box.w * 0.055, 0, 7);
-          gg.fill();
-        }
-      }, C.rosePink, { lip: 0.5 });
-      // Soft glowing interior warmth at night
-      P.glow((gg) => {
-        gg.fillStyle = '#ffe29a';
-        gg.fillRect(box.x0 + box.w * 0.12, box.y0 + box.h * 0.28, box.w * 0.76, box.h * 0.54);
-      });
-      // Timber mullion grid frame
+      P.gradient(C.cypressLight, C.cypressDark, 0.55);
+      P.felt(0.8);
+      // Trunk base
+      P.layer(
+        (gg) => {
+          gg.fillStyle = C.bark;
+          gg.fillRect(box.x0 + box.w * 0.34, box.y0 - 0.05, box.w * 0.32, box.h * 0.14);
+        },
+        C.bark,
+        { lip: 0.5 }
+      );
+      // Soft vertical watercolor foliage brushstrokes
       P.draw(() => {
-        g.strokeStyle = '#6c806c';
-        g.lineWidth = Math.max(2, box.w * 0.032);
-        for (let i = 1; i < 4; i++) {
-          const mx = box.x0 + (box.w * i) / 4;
+        for (let i = 0; i < 24; i++) {
+          const sx = box.x0 + box.w * (0.22 + r() * 0.56);
+          const sy = box.y0 + box.h * (0.16 + r() * 0.74);
+          g.strokeStyle = i % 2 === 0 ? P2.rgba('#b5cea8', 0.48) : P2.rgba('#4d6b48', 0.35);
+          g.lineWidth = Math.max(0.04, box.w * 0.05);
+          g.lineCap = 'round';
           g.beginPath();
-          g.moveTo(mx, box.y0 + box.h * 0.22);
-          g.lineTo(mx, box.y1);
-          g.stroke();
-        }
-        g.beginPath();
-        g.moveTo(box.x0, box.y0 + box.h * 0.56);
-        g.lineTo(box.x1, box.y0 + box.h * 0.56);
-        g.stroke();
-        if (withDoor) {
-          g.strokeStyle = C.doorTeal;
-          g.strokeRect(box.x0 + box.w * 0.36, box.y0 + box.h * 0.04, box.w * 0.28, box.h * 0.62);
-        }
-      });
-      P.innerShade(C.ink, { alpha: 0.22, blurPx: 5 });
-    };
-
-    const paintGlassRoof = (P) => {
-      const { box, g } = P;
-      P.gradient('#edf4ee', '#cadcd3', 0.5);
-      P.felt(0.5);
-      P.draw(() => {
-        g.strokeStyle = '#738874';
-        g.lineWidth = Math.max(2, box.w * 0.025);
-        for (let i = 1; i < 5; i++) {
-          const rx = box.x0 + (box.w * i) / 5;
-          g.beginPath();
-          g.moveTo(rx, box.y0);
-          g.lineTo(rx, box.y1);
+          g.moveTo(sx, sy);
+          g.lineTo(sx + (r() - 0.5) * box.w * 0.12, sy + box.h * 0.08);
           g.stroke();
         }
       });
       P.innerShade(C.ink, { alpha: 0.2, blurPx: 5 });
     };
+    return [pts, paint];
+  }
 
-    const node = boxFold({
-      w: 4.6,
-      d: 3.4,
-      wallH: 2.7,
-      roofH: 1.9,
+  /** Rounded Flowering Rose Shrub (low & airy, matching foreground & corner bushes in blueprint) */
+  function roseShrubPiece(w = 3.8, h = 2.1, denseRoses = true) {
+    const pts = P2.roughen(mound(w, h, 7, 0.14), rnd);
+    const paint = (P) => {
+      const { box, r } = P;
+      P.gradient(P2.shade(C.shrubSage, 0.1), C.shrubDeep, 0.55);
+      P.felt(0.75);
+      if (denseRoses) {
+        [C.sakuraBase, C.rosePink, C.magnoliaCream].forEach((col, ci) => {
+          P.layer(
+            (g) => {
+              g.fillStyle = col;
+              const n = 7;
+              for (let i = 0; i < n; i++) {
+                if (i % 3 !== ci) continue;
+                const px = box.x0 + box.w * (0.18 + (i / (n - 1)) * 0.64) + (r() - 0.5) * 0.25;
+                const py = box.y0 + box.h * (0.34 + (i % 2) * 0.26) + (r() - 0.5) * 0.14;
+                const rr = box.w * 0.055;
+                for (let p = 0; p < 5; p++) {
+                  const a = (p / 5) * 6.283;
+                  g.beginPath();
+                  g.arc(px + Math.cos(a) * rr * 0.55, py + Math.sin(a) * rr * 0.55, rr * 0.55, 0, 7);
+                  g.fill();
+                }
+              }
+            },
+            col,
+            { lip: 0.55 }
+          );
+        });
+      }
+      P.innerShade(C.ink, { alpha: 0.2, blurPx: 5 });
+    };
+    return [pts, paint];
+  }
+
+  /** Delicate Lavender Tuft Card (tucked beside the stream bridge & stepping stones) */
+  function lavenderTuftPiece(w = 2.4, h = 1.9) {
+    const pts = tuft(w, h, 8);
+    const paint = (P) => {
+      const { box, g, r } = P;
+      P.gradient(C.shrubSage, C.shrubDeep, 0.6);
+      P.felt(0.7);
+      P.layer(
+        (gg) => {
+          for (let i = 0; i < 9; i++) {
+            const tx = box.x0 + box.w * (0.14 + (i / 8) * 0.72) + (r() - 0.5) * 0.12;
+            const ty = box.y0 + box.h * (0.58 + (i % 3) * 0.11);
+            gg.fillStyle = i % 2 === 0 ? C.lavender : C.lavenderDeep;
+            gg.beginPath();
+            gg.ellipse(tx, ty, box.w * 0.048, box.h * 0.18, (r() - 0.5) * 0.25, 0, 7);
+            gg.fill();
+          }
+        },
+        C.lavender,
+        { lip: 0.55 }
+      );
+      P.draw(() => {
+        g.strokeStyle = P2.rgba(C.cypressDark, 0.45);
+        g.lineWidth = Math.max(0.03, box.w * 0.018);
+        for (let i = 0; i < 7; i++) {
+          const sx = box.x0 + box.w * (0.18 + (i / 6) * 0.64);
+          g.beginPath();
+          g.moveTo(sx, box.y0);
+          g.lineTo(sx + (r() - 0.5) * 0.2, box.y0 + box.h * 0.55);
+          g.stroke();
+        }
+      });
+      P.innerShade(C.ink, { alpha: 0.18, blurPx: 4 });
+    };
+    return [pts, paint];
+  }
+
+  // ---- 6. BUILD THE 8 HERO INTERACTIVE LANDMARKS ----
+  const LIFE = { chimneys: [], flowers: [], floaters: [] };
+  const rotatingWindmills = [];
+  const landmarks = {};
+
+  // === LANDMARK 1: Two-Story French Cream Studio House + Fenced Wooden Terrace with Desk, Laptop & Chair ===
+  function buildStudioHouse(x, z, yaw = 0.36) {
+    const W = 7.2,
+      D_HOUSE = 4.8,
+      WALL_H = 4.6,
+      ROOF_H = 3.1;
+
+    const drawFrenchWindow = (g, wx, wy, ww, wh) => {
+      g.fillStyle = '#e7dfd0';
+      g.fillRect(wx - 0.06, wy - 0.06, ww + 0.12, wh + 0.12);
+      g.fillStyle = '#d9ebe8';
+      g.fillRect(wx, wy, ww, wh);
+      g.strokeStyle = C.ink;
+      g.lineWidth = Math.max(0.035, ww * 0.045);
+      g.strokeRect(wx, wy, ww, wh);
+      g.beginPath();
+      g.moveTo(wx + ww / 2, wy);
+      g.lineTo(wx + ww / 2, wy + wh);
+      g.moveTo(wx, wy + wh * 0.5);
+      g.lineTo(wx + ww, wy + wh * 0.5);
+      g.stroke();
+      // Window sill
+      g.fillStyle = '#d8cbb7';
+      g.fillRect(wx - 0.1, wy - 0.08, ww + 0.2, 0.11);
+    };
+
+    const paintFrontWall = (P) => {
+      const { box, g } = P;
+      P.gradient(C.wall, C.wallShade, 0.55);
+      P.felt(0.55);
+      // Warm evening window glow
+      P.glow((gg) => {
+        gg.fillStyle = '#ffe29c';
+        gg.fillRect(box.x0 + box.w * 0.11, box.y0 + box.h * 0.24, box.w * 0.18, box.h * 0.34);
+        gg.fillRect(box.x0 + box.w * 0.71, box.y0 + box.h * 0.24, box.w * 0.18, box.h * 0.34);
+      });
+      // Center wooden entrance door + flanking French casement windows
+      P.draw(() => {
+        const dw = box.w * 0.18;
+        const dh = box.h * 0.54;
+        const dx = box.x0 + (box.w - dw) / 2;
+        const dy = box.y0 + box.h * 0.04;
+        g.fillStyle = C.wood;
+        g.fillRect(dx, dy, dw, dh);
+        g.strokeStyle = C.ink;
+        g.lineWidth = Math.max(0.04, box.w * 0.01);
+        g.strokeRect(dx, dy, dw, dh);
+        g.strokeStyle = P2.rgba(C.ink, 0.45);
+        g.strokeRect(dx + dw * 0.16, dy + dh * 0.14, dw * 0.68, dh * 0.34);
+        g.strokeRect(dx + dw * 0.16, dy + dh * 0.56, dw * 0.68, dh * 0.32);
+        // Brass door handle
+        g.fillStyle = '#e5be72';
+        g.beginPath();
+        g.arc(dx + dw * 0.8, dy + dh * 0.46, dw * 0.06, 0, 7);
+        g.fill();
+
+        drawFrenchWindow(g, box.x0 + box.w * 0.11, box.y0 + box.h * 0.24, box.w * 0.18, box.h * 0.34);
+        drawFrenchWindow(g, box.x0 + box.w * 0.71, box.y0 + box.h * 0.24, box.w * 0.18, box.h * 0.34);
+      });
+      P.innerShade(C.ink, { alpha: 0.16, blurPx: 5 });
+    };
+
+    const paintGableWall = (P) => {
+      const { box, g } = P;
+      P.gradient(C.wall, C.wallShade, 0.55);
+      P.felt(0.55);
+      const wyLow = box.y0 + box.h * 0.16;
+      const wyHigh = box.y0 + box.h * 0.52;
+      P.glow((gg) => {
+        gg.fillStyle = '#ffe29c';
+        gg.fillRect(box.x0 + box.w * 0.26, wyLow, box.w * 0.2, box.h * 0.2);
+        gg.fillRect(box.x0 + box.w * 0.54, wyLow, box.w * 0.2, box.h * 0.2);
+        gg.fillRect(box.x0 + box.w * 0.38, wyHigh, box.w * 0.24, box.h * 0.18);
+      });
+      P.draw(() => {
+        drawFrenchWindow(g, box.x0 + box.w * 0.26, wyLow, box.w * 0.2, box.h * 0.2);
+        drawFrenchWindow(g, box.x0 + box.w * 0.54, wyLow, box.w * 0.2, box.h * 0.2);
+        drawFrenchWindow(g, box.x0 + box.w * 0.38, wyHigh, box.w * 0.24, box.h * 0.18);
+      });
+      P.innerShade(C.ink, { alpha: 0.18, blurPx: 5 });
+    };
+
+    const paintFrenchRoof = (P) => {
+      const { box, g } = P;
+      P.gradient(C.roofTerracotta, C.roofDeep, 0.55);
+      P.felt(0.65);
+      // Soft watercolor roof courses
+      P.marks('scallop', { color: P2.shade(C.roofDeep, -0.25), alpha: 0.24, size: 0.16 });
+      // Two charming cream French dormer windows on the roof slope
+      const dormers = [0.27, 0.73];
+      P.layer(
+        (gg) => {
+          for (const fx of dormers) {
+            const dx = box.x0 + box.w * fx;
+            const dw = box.w * 0.15;
+            const dh = box.h * 0.34;
+            const dy = box.y0 + box.h * 0.24;
+            gg.fillStyle = C.wall;
+            gg.fillRect(dx - dw / 2, dy, dw, dh);
+            gg.beginPath();
+            gg.moveTo(dx - dw * 0.62, dy + dh * 0.92);
+            gg.lineTo(dx, dy + dh * 1.38);
+            gg.lineTo(dx + dw * 0.62, dy + dh * 0.92);
+            gg.closePath();
+            gg.fillStyle = C.roofDeep;
+            gg.fill();
+          }
+        },
+        C.wall,
+        { lip: 0.7 }
+      );
+      P.glow((gg) => {
+        gg.fillStyle = '#ffe29c';
+        for (const fx of dormers) {
+          const dx = box.x0 + box.w * fx;
+          gg.fillRect(dx - box.w * 0.045, box.y0 + box.h * 0.29, box.w * 0.09, box.h * 0.21);
+        }
+      });
+      P.draw(() => {
+        for (const fx of dormers) {
+          const dx = box.x0 + box.w * fx;
+          drawFrenchWindow(g, dx - box.w * 0.045, box.y0 + box.h * 0.29, box.w * 0.09, box.h * 0.21);
+        }
+      });
+      P.innerShade(C.ink, { alpha: 0.2, blurPx: 5 });
+    };
+
+    const houseNode = boxFold({
+      w: W,
+      d: D_HOUSE,
+      wallH: WALL_H,
+      roofH: ROOF_H,
       paper: H.paper,
-      seed: 121,
+      seed: 108,
+      print: H.cardOpts(x, z),
+      paints: { front: paintFrontWall, gable: paintGableWall, roof: paintFrenchRoof },
+    });
+
+    // Cream brick chimney riding on the house ridge
+    const ch = makeCard(P2.shape.rect(0.86, 1.85), {
+      paper: H.paper,
+      thickness: 0.08,
+      edgeWidth: 0.05,
+      back: 'kraft',
+      seed: 119,
+      folds: ['bottom'],
+      pxPerUnit: 56,
+      paint: (P) => {
+        P.gradient(C.wall, '#dfd3be', 0.5);
+        P.marks('brick', { color: P2.rgba(C.ink, 0.35), alpha: 0.4, size: 0.14 });
+        P.draw((gg) => {
+          gg.fillStyle = C.roofTerracotta;
+          gg.fillRect(P.box.x0 - 0.1, P.box.y1 - P.box.h * 0.16, P.box.w + 0.2, P.box.h * 0.18);
+        });
+      },
+    });
+    ch.position.set(W * 0.26, -ROOF_H * 0.14, 0);
+    houseNode.userData.ridge.add(ch);
+    LIFE.chimneys.push({ object: ch, offset: [0, 1.9, 0] });
+
+    const houseH = popup(null, null, { node: houseNode, height: WALL_H + ROOF_H, x, z, yaw, solid: 4.0 });
+    H.glowing(houseH.group);
+    H.lamp(x + Math.sin(yaw) * 3.8, 2.5, z + Math.cos(yaw) * 3.8, 1.0, 13);
+
+    // Attached Fenced Wooden Terrace Deck flush against the house's front wall (z = 0 in boxFold!)
+    const TW = 6.2,
+      TD = 3.2,
+      TH = 0.56;
+    const frontDist = TD - 0.08;
+    const tx = x + Math.sin(yaw) * frontDist;
+    const tz = z + Math.cos(yaw) * frontDist;
+    const postsPts = (w, h) =>
+      P2.fromDrawing(
+        (gg) => {
+          D.rect(gg, -w / 2, h - 0.16, w, 0.16);
+          const n = Math.round(w / 0.85);
+          for (let i = 0; i <= n; i++) D.rect(gg, -w / 2 + (i * (w - 0.15)) / n, 0, 0.15, h);
+        },
+        { w: w + 0.1, h: h + 0.05, name: 'terracePosts' }
+      );
+    const terraceNode = platform({
+      w: TW,
+      d: TD,
+      h: TH,
+      paper: H.paper,
+      seed: 132,
+      facePts: postsPts(TW, TH),
+      supportPts: postsPts(TW * 0.92, TH).map(([px, py]) => [px, py - TH]),
+      paints: {
+        face: paintPlanks(C.woodDark, 2, false),
+        deck: paintPlanks(C.woodLight, 10, true),
+        support: paintPlanks(C.woodDark, 2, false),
+      },
+      print: H.cardOpts(tx, tz),
+    });
+    popup(null, null, { node: terraceNode, height: TH, x: tx, z: tz, yaw, level: true });
+    walk.add(terraceNode);
+
+    const deck = terraceNode.userData.deck;
+    const railingPts = (w, h = 1.05) =>
+      P2.fromDrawing(
+        (gg) => {
+          D.rect(gg, -w / 2, h - 0.14, w, 0.14);
+          D.rect(gg, -w / 2, 0.16, w, 0.11);
+          const n = Math.max(3, Math.round(w / 0.42));
+          for (let i = 0; i <= n; i++) D.rect(gg, -w / 2 + (i * (w - 0.11)) / n, 0, 0.11, h);
+        },
+        { w: w + 0.1, h: h + 0.06, name: 'balustrade' }
+      );
+    const paintRail = paintPlanks(C.wood, 2, false);
+
+    // Left, right, and split front wooden terrace balustrades (leaving entry opening onto cream footpath!)
+    popup(railingPts(TD - 0.15, 1.02), paintRail, { parent: deck, x: -TW / 2 + 0.1, z: -TD / 2, yaw: Math.PI / 2, level: true });
+    popup(railingPts(TD - 0.15, 1.02), paintRail, { parent: deck, x: TW / 2 - 0.1, z: -TD / 2, yaw: -Math.PI / 2, level: true });
+    popup(railingPts(2.2, 1.02), paintRail, { parent: deck, x: -TW / 2 + 1.15, z: -0.1, yaw: 0, level: true });
+    popup(railingPts(2.0, 1.02), paintRail, { parent: deck, x: TW / 2 - 1.05, z: -0.1, yaw: 0, level: true });
+
+    // Wooden Studio Desk + Open Laptop + Chair mounted right on the terrace deck!
+    const deskPts = P2.fromDrawing(
+      (gg) => {
+        D.rect(gg, -0.95, 0.92, 1.9, 0.16, 0.04); // Tabletop
+        D.rect(gg, -0.86, 0, 0.14, 0.95); // Left leg
+        D.rect(gg, 0.72, 0, 0.14, 0.95); // Right leg
+        D.rect(gg, -0.36, 1.08, 0.72, 0.52, 0.05); // Open laptop screen
+        D.rect(gg, -0.44, 1.04, 0.88, 0.08); // Laptop base
+        D.rect(gg, 0.45, 1.06, 0.24, 0.34, 0.05); // Coffee mug / plant pot
+      },
+      { w: 2.1, h: 1.7, name: 'studioDesk' }
+    );
+    const paintDesk = (P) => {
+      const { box, g } = P;
+      P.gradient(C.woodLight, C.wood, 0.5);
+      P.felt(0.5);
+      P.glow((gg) => {
+        gg.fillStyle = '#fff1c9';
+        gg.fillRect(box.x0 + box.w * 0.34, box.y0 + box.h * 0.67, box.w * 0.3, box.h * 0.24);
+      });
+      P.draw(() => {
+        // Laptop slate bezel & glowing screen
+        g.fillStyle = '#6c7a82';
+        g.fillRect(box.x0 + box.w * 0.32, box.y0 + box.h * 0.64, box.w * 0.35, box.h * 0.31);
+        g.fillStyle = '#eef5f7';
+        g.fillRect(box.x0 + box.w * 0.35, box.y0 + box.h * 0.67, box.w * 0.29, box.h * 0.24);
+        // Cute terracotta tea cup
+        g.fillStyle = C.roofTerracotta;
+        g.fillRect(box.x0 + box.w * 0.71, box.y0 + box.h * 0.63, box.w * 0.13, box.h * 0.19);
+      });
+      P.innerShade(C.ink, { alpha: 0.22, blurPx: 4 });
+    };
+    const deskH = popup(deskPts, paintDesk, { parent: deck, x: 1.45, z: -1.6, yaw: -0.3, level: true });
+    H.glowing(deskH.group);
+
+    // Small Wooden Terrace Chair beside desk
+    const chairPts = P2.fromDrawing(
+      (gg) => {
+        D.rect(gg, -0.42, 0, 0.12, 0.65);
+        D.rect(gg, 0.3, 0, 0.12, 0.65);
+        D.rect(gg, -0.45, 0.58, 0.9, 0.13);
+        D.rect(gg, -0.42, 0.68, 0.13, 0.72);
+        D.rect(gg, -0.42, 1.15, 0.84, 0.22);
+      },
+      { w: 1.0, h: 1.5, name: 'terraceChair' }
+    );
+    popup(chairPts, paintPlanks(C.wood, 2, false), { parent: deck, x: 0.35, z: -1.35, yaw: 0.4, level: true });
+
+    // Flower planter box on front-left of terrace
+    popup(...roseShrubPiece(2.1, 1.15, true), { parent: deck, x: -1.75, z: -0.35, yaw: 0.05, level: true });
+    LIFE.flowers.push([tx, tz]);
+
+    landmarks.studio = { x, z, tx, tz };
+  }
+
+  // === LANDMARK 2: Oval Lily Pond + Wooden Plank Deck + Watercolor Easel ON TOP of Deck ===
+  function buildPondDeckAndEasel() {
+    const DW = 5.4,
+      DD = 2.35,
+      DH = 0.52;
+    const deckYaw = -0.46;
+    const dx = POND.x + 4.35;
+    const dz = POND.z + 1.55;
+
+    const posts = (w, h) =>
+      P2.fromDrawing(
+        (gg) => {
+          D.rect(gg, -w / 2, h - 0.15, w, 0.15);
+          const n = Math.round(w / 0.85);
+          for (let i = 0; i <= n; i++) D.rect(gg, -w / 2 + (i * (w - 0.14)) / n, 0, 0.14, h);
+        },
+        { w: w + 0.1, h: h + 0.05, name: 'deckPosts' }
+      );
+
+    const deckNode = platform({
+      w: DW,
+      d: DD,
+      h: DH,
+      paper: H.paper,
+      seed: 145,
+      facePts: posts(DW, DH),
+      supportPts: posts(DW * 0.9, DH).map(([px, py]) => [px, py - DH]),
+      paints: {
+        face: paintPlanks(C.woodDark, 2, false),
+        deck: paintPlanks(C.woodLight, 11, true),
+        support: paintPlanks(C.woodDark, 2, false),
+      },
+      print: H.cardOpts(dx, dz),
+    });
+    popup(null, null, { node: deckNode, height: DH, x: dx, z: dz, yaw: deckYaw, level: true });
+    walk.add(deckNode);
+
+    // Watercolor Painter's Easel mounted cleanly ON TOP of the Wooden Deck!
+    const easelPts = P2.fromDrawing(
+      (gg) => {
+        D.rect(gg, -0.66, 0, 0.14, 1.85);
+        D.rect(gg, 0.52, 0, 0.14, 1.85);
+        D.rect(gg, -0.09, 0.55, 0.18, 2.25);
+        D.rect(gg, -0.84, 0.88, 1.68, 1.4, 0.05);
+        D.rect(gg, -0.94, 0.78, 1.88, 0.15, 0.03);
+      },
+      { w: 2.0, h: 2.9, name: 'deckEasel' }
+    );
+    const paintEasel = (P) => {
+      const { box, g } = P;
+      P.gradient(C.wood, C.woodDark, 0.5);
+      P.felt(0.5);
+      P.layer(
+        (gg) => {
+          gg.fillStyle = '#fcf8ee';
+          gg.fillRect(box.x0 + box.w * 0.12, box.y0 + box.h * 0.34, box.w * 0.76, box.h * 0.45);
+        },
+        '#fcf8ee',
+        { lip: 0.65 }
+      );
+      P.draw(() => {
+        const cx = box.x0 + box.w * 0.5;
+        const cy = box.y0 + box.h * 0.56;
+        // Soft rose & lily-pond watercolor sketch on the canvas
+        g.fillStyle = P2.rgba(C.stream, 0.65);
+        g.beginPath();
+        g.ellipse(cx, cy - 0.16, box.w * 0.26, box.h * 0.08, 0, 0, 7);
+        g.fill();
+        g.fillStyle = C.shrubSage;
+        g.beginPath();
+        g.ellipse(cx, cy + 0.04, box.w * 0.22, box.h * 0.07, 0, 0, 7);
+        g.fill();
+        g.fillStyle = C.rosePink;
+        g.beginPath();
+        g.arc(cx - 0.14, cy + 0.1, box.w * 0.075, 0, 7);
+        g.fill();
+        g.fillStyle = C.sakuraBase;
+        g.beginPath();
+        g.arc(cx + 0.14, cy + 0.13, box.w * 0.07, 0, 7);
+        g.fill();
+      });
+      P.innerShade(C.ink, { alpha: 0.22, blurPx: 4 });
+    };
+    popup(easelPts, paintEasel, {
+      parent: deckNode.userData.deck,
+      x: -1.45,
+      z: -1.18,
+      yaw: 0.48,
+      scale: 0.94,
+      level: true,
+    });
+
+    // Slender pond reeds tucked along the back shore + calm floating paper duck
+    const paintReeds = (P) => {
+      P.gradient(C.cypressLight, C.cypressDark, 0.5);
+      P.felt(0.75);
+      P.innerShade(C.ink, { alpha: 0.18, blurPx: 4 });
+    };
+    for (const [ang, radScale] of [
+      [2.45, 1.02],
+      [3.05, 1.03],
+      [3.95, 1.02],
+      [4.55, 1.02],
+    ]) {
+      popup(tuft(2.1, 2.5, 7), paintReeds, {
+        x: POND.x + Math.cos(ang) * POND.rx * radScale,
+        z: POND.z + Math.sin(ang) * POND.rz * radScale,
+        yaw: (rnd() - 0.5) * 0.4,
+        sway: 0.65,
+      });
+    }
+    LIFE.floaters.push([
+      popup(...EX.critter.duck(1.35), { x: POND.x - 2.4, z: POND.z - 0.8, yaw: 0.55, scale: 0.95 }),
+      0.38,
+    ]);
+
+    walk.block((x, z) => inPond(x, z, 0.98));
+    landmarks.pond = { x: dx, z: dz };
+  }
+
+  // === LANDMARK 3: Arched Wooden Footbridge + Wooden Garden Bench & Acoustic Guitar ===
+  function buildBridgeBenchAndGuitar() {
+    const bx = streamX(BRIDGE_Z);
+    const bz = BRIDGE_Z;
+    // Bridge spans from west-southwest (7.6, 1.6) to east-northeast (13.6, -1.4)
+    const yawB = Math.atan2(13.6 - 7.6, -1.4 - 1.6);
+
+    const paintWoodBridgeSide = (deckH) => (P) => {
+      const { box, g } = P;
+      P.gradient(C.wood, C.woodDark, 0.5);
+      P.felt(0.55);
+      // Warm honey-wood arched handrail band above the deck line
+      P.layer(
+        (gg) => {
+          gg.fillStyle = C.woodLight;
+          gg.beginPath();
+          for (let i = 0; i <= 36; i++) {
+            const u = box.x0 + (box.w * i) / 36;
+            const y = deckH(u) + 0.08;
+            if (i === 0) gg.moveTo(u, y);
+            else gg.lineTo(u, y);
+          }
+          gg.lineTo(box.x1 + 0.1, box.y1 + 0.1);
+          gg.lineTo(box.x0 - 0.1, box.y1 + 0.1);
+          gg.closePath();
+          gg.fill();
+        },
+        C.wood,
+        { lip: 0.65 }
+      );
+      // Delicate vertical timber balusters along the handrail
+      P.draw(() => {
+        g.strokeStyle = P2.rgba(C.woodDark, 0.72);
+        g.lineWidth = 0.055;
+        for (let i = 1; i < 14; i++) {
+          const u = box.x0 + (box.w * i) / 14;
+          g.beginPath();
+          g.moveTo(u, deckH(u) + 0.06);
+          g.lineTo(u, box.y1);
+          g.stroke();
+        }
+        // Top arched wooden cap rail
+        g.strokeStyle = C.woodDark;
+        g.lineWidth = 0.09;
+        g.beginPath();
+        for (let i = 0; i <= 32; i++) {
+          const u = box.x0 + (box.w * i) / 32;
+          const y = deckH(u) + 0.88;
+          if (i === 0) g.moveTo(u, y);
+          else g.lineTo(u, y);
+        }
+        g.stroke();
+      });
+      P.innerShade(C.ink, { alpha: 0.2, blurPx: 5 });
+    };
+
+    const br = popup(null, null, {
+      node: bridge({
+        span: 8.6,
+        width: 2.55,
+        rampAngle: 22,
+        crownAngle: 6,
+        railH: 0.95,
+        style: 'wood',
+        paper: H.paper,
+        colors: { wood: C.wood, stone: C.woodDark },
+        seed: 94,
+        paints: {
+          deck: paintPlanks(C.woodLight, 6, false),
+          side: paintWoodBridgeSide,
+        },
+        print: H.cardOpts(bx, bz),
+      }),
+      height: 3.4,
+      x: bx,
+      z: bz,
+      yaw: yawB,
+      self: true,
+    });
+    walk.add(br.pivot.children[0]);
+    walk.block((x, z) => streamDist(x, z) < 2.25);
+
+    // Wooden Garden Bench on the sunny eastern meadow right beside the bridge
+    const benchX = 17.8,
+      benchZ = 0.5,
+      benchYaw = -0.38;
+    const benchPts = P2.fromDrawing(
+      (gg) => {
+        D.rect(gg, -1.35, 0, 0.18, 0.98);
+        D.rect(gg, 1.17, 0, 0.18, 0.98);
+        D.rect(gg, -1.48, 0.66, 2.96, 0.24, 0.05);
+        D.rect(gg, -1.38, 1.06, 2.76, 0.24, 0.05);
+        D.rect(gg, -1.38, 1.38, 2.76, 0.24, 0.05);
+        D.rect(gg, -1.25, 0.85, 0.14, 0.82);
+        D.rect(gg, 1.11, 0.85, 0.14, 0.82);
+      },
+      { w: 3.1, h: 1.75, name: 'gardenBench' }
+    );
+    popup(benchPts, paintPlanks(C.wood, 3, false), {
+      x: benchX,
+      z: benchZ,
+      yaw: benchYaw,
+      scale: 1.12,
+      solid: 1.2,
+    });
+
+    // Hand-Printed Acoustic Guitar leaning gently right beside the Wooden Bench!
+    const guitarPts = P2.fromDrawing(
+      (gg) => {
+        D.ell(gg, 0, 0.56, 0.48, 0.54);
+        D.ell(gg, 0, 1.12, 0.36, 0.38);
+        D.rect(gg, -0.1, 1.38, 0.2, 0.96, 0.03);
+        D.rect(gg, -0.15, 2.24, 0.3, 0.32, 0.05);
+      },
+      { w: 1.15, h: 2.65, name: 'acousticGuitar' }
+    );
+    const paintGuitar = (P) => {
+      const { box, g } = P;
+      P.gradient('#edd2a4', '#cf9c64', 0.5);
+      P.felt(0.5);
+      P.draw(() => {
+        const cx = box.x0 + box.w * 0.5;
+        // Dark rosewood fretboard & bridge
+        g.fillStyle = '#6c4b37';
+        g.fillRect(cx - box.w * 0.085, box.y0 + box.h * 0.5, box.w * 0.17, box.h * 0.44);
+        g.fillRect(cx - box.w * 0.19, box.y0 + box.h * 0.16, box.w * 0.38, box.h * 0.045);
+        // Soundhole + delicate cream rosette
+        g.fillStyle = '#4a3225';
+        g.beginPath();
+        g.arc(cx, box.y0 + box.h * 0.36, box.w * 0.14, 0, 7);
+        g.fill();
+        g.strokeStyle = '#f8eed9';
+        g.lineWidth = 0.03;
+        g.stroke();
+        // Delicate guitar strings
+        g.strokeStyle = P2.rgba('#f7eedb', 0.78);
+        g.lineWidth = 0.014;
+        for (let s = -1; s <= 1; s++) {
+          g.beginPath();
+          g.moveTo(cx + s * box.w * 0.04, box.y0 + box.h * 0.18);
+          g.lineTo(cx + s * box.w * 0.03, box.y0 + box.h * 0.88);
+          g.stroke();
+        }
+      });
+      P.innerShade(C.ink, { alpha: 0.22, blurPx: 4 });
+    };
+    const guitarH = popup(guitarPts, paintGuitar, {
+      x: benchX + 1.65,
+      z: benchZ + 0.65,
+      yaw: -0.22,
+      scale: 1.08,
+    });
+    guitarH.pivot.children[0].rotation.z = 0.2; // Leaning warmly against the bench!
+
+    landmarks.guitar = { x: benchX, z: benchZ };
+  }
+
+  // === LANDMARK 4: Pale-Sage Glass Botanical Rose Conservatory + Single Open-Bottom Climbing-Rose Arch ===
+  function buildConservatoryAndRoseArch(x, z, yaw = -0.42) {
+    const paintGlassWall = (withDoor) => (P) => {
+      const { box, g, r } = P;
+      P.gradient('#e6f2ec', '#cbe0d6', 0.55);
+      P.felt(0.4);
+      // Cream-sage lower wainscoting base
+      P.layer(
+        (gg) => {
+          gg.fillStyle = '#dbe6da';
+          gg.fillRect(box.x0 - 0.1, box.y0 - 0.1, box.w + 0.2, box.h * 0.22);
+        },
+        '#dbe6da',
+        { lip: 0.55 }
+      );
+      // Printed climbing pink roses clearly visible INSIDE the airy glasshouse!
+      P.layer(
+        (gg) => {
+          for (let i = 0; i < 6; i++) {
+            const px = box.x0 + box.w * (0.14 + i * 0.144);
+            const py = box.y0 + box.h * (0.3 + (i % 2) * 0.16);
+            gg.fillStyle = C.shrubSage;
+            gg.beginPath();
+            gg.arc(px, py, box.w * 0.075, 0, 7);
+            gg.fill();
+            gg.fillStyle = i % 2 === 0 ? C.rosePink : C.sakuraBase;
+            gg.beginPath();
+            gg.arc(px + (r() - 0.5) * 0.12, py + 0.18, box.w * 0.052, 0, 7);
+            gg.fill();
+          }
+        },
+        C.rosePink,
+        { lip: 0.45 }
+      );
+      // Soft botanical lantern glow at dusk & night
+      P.glow((gg) => {
+        gg.fillStyle = '#ffebb8';
+        gg.fillRect(box.x0 + box.w * 0.08, box.y0 + box.h * 0.25, box.w * 0.84, box.h * 0.62);
+      });
+      // Razor-crisp slender sage-green Victorian glazing mullions (in world units!)
+      P.draw(() => {
+        g.strokeStyle = C.glassFrame;
+        g.lineWidth = 0.075;
+        for (let i = 1; i < 5; i++) {
+          const mx = box.x0 + (box.w * i) / 5;
+          g.beginPath();
+          g.moveTo(mx, box.y0 + box.h * 0.2);
+          g.lineTo(mx, box.y1);
+          g.stroke();
+        }
+        g.beginPath();
+        g.moveTo(box.x0, box.y0 + box.h * 0.22);
+        g.lineTo(box.x1, box.y0 + box.h * 0.22);
+        g.moveTo(box.x0, box.y0 + box.h * 0.58);
+        g.lineTo(box.x1, box.y0 + box.h * 0.58);
+        g.stroke();
+        if (withDoor) {
+          g.strokeStyle = '#5c7c64';
+          g.lineWidth = 0.11;
+          g.strokeRect(box.x0 + box.w * 0.35, box.y0 + box.h * 0.03, box.w * 0.3, box.h * 0.68);
+        }
+      });
+      P.innerShade(C.ink, { alpha: 0.14, blurPx: 5 });
+    };
+
+    const paintGlassRoof = (P) => {
+      const { box, g } = P;
+      P.gradient('#eff7f2', '#d2e5dc', 0.5);
+      P.felt(0.4);
+      P.draw(() => {
+        g.strokeStyle = C.glassFrame;
+        g.lineWidth = 0.07;
+        for (let i = 1; i < 6; i++) {
+          const rx = box.x0 + (box.w * i) / 6;
+          g.beginPath();
+          g.moveTo(rx, box.y0);
+          g.lineTo(rx, box.y1);
+          g.stroke();
+        }
+        g.beginPath();
+        g.moveTo(box.x0, box.y0 + box.h * 0.5);
+        g.lineTo(box.x1, box.y0 + box.h * 0.5);
+        g.stroke();
+      });
+      P.innerShade(C.ink, { alpha: 0.14, blurPx: 5 });
+    };
+
+    const glassNode = boxFold({
+      w: 7.4,
+      d: 4.8,
+      wallH: 3.9,
+      roofH: 2.35,
+      paper: H.paper,
+      seed: 162,
       print: H.cardOpts(x, z),
       paints: {
         front: paintGlassWall(true),
@@ -516,599 +1484,584 @@ export function mountSpringGarden() {
         roof: paintGlassRoof,
       },
     });
-    const h = popup(null, null, { node, height: 4.6, x, z, yaw, solid: 2.8 });
-    H.glowing(h.group);
-    H.lamp(x, 1.8, z + 1.8, 0.8, 10);
-    return h;
-  }
+    const gh = popup(null, null, { node: glassNode, height: 6.25, x, z, yaw, solid: 3.8 });
+    H.glowing(gh.group);
+    H.lamp(x + Math.sin(yaw) * 3.2, 2.2, z + Math.cos(yaw) * 3.2, 0.9, 12);
 
-  /** Layered Floral Rose Hedge Strip */
-  function roseHedgePiece(w = 4.6, h = 2.05) {
-    const pts = P2.roughen(mound(w, h, 8, 0.12), rnd);
-    const paint = (P) => {
-      const { box, r } = P;
-      P.gradient(P2.shade(C.sageMid, 0.1), P2.shade(C.sageDark, -0.06), 0.55);
-      P.felt(0.9);
-      P.layer((g) => {
-        g.fillStyle = C.wood;
-        g.fillRect(box.x0 - 0.2, box.y0 - 0.1, box.w + 0.4, box.h * 0.28);
-      }, C.wood, { lip: 0.65 });
-      [C.rosePink, C.roseCream, C.sakuraBlush].forEach((col, ci) => {
-        P.layer((g) => {
-          g.fillStyle = col;
-          const cols = 6;
-          for (let i = 0; i < cols; i++) {
-            if (i % 3 !== ci) continue;
-            const px = box.x0 + ((i + 0.5) / cols) * box.w + (r() - 0.5) * 0.2;
-            const py = box.y0 + box.h * (0.46 + (i % 2) * 0.22);
-            for (let p = 0; p < 5; p++) {
-              const a = (p / 5) * 6.283;
+    // Single Open-Bottom Climbing-Rose Arch flush in front of the Conservatory doorway (z = 0 in boxFold!)
+    const ax = x + Math.sin(yaw) * 1.65;
+    const az = z + Math.cos(yaw) * 1.65;
+    const aw = 4.6,
+      ah = 4.5,
+      hw = aw * 0.31;
+    const archOuter = [
+      [-aw / 2, 0],
+      [-hw, 0],
+      [-hw, ah * 0.56],
+      ...Array.from({ length: 13 }, (_, i) => {
+        const a = Math.PI - (i / 12) * Math.PI;
+        return [Math.cos(a) * hw, ah * 0.56 + Math.sin(a) * (ah * 0.22)];
+      }),
+      [hw, 0],
+      [aw / 2, 0],
+      [aw / 2, ah * 0.68],
+      ...Array.from({ length: 13 }, (_, i) => {
+        const a = (i / 12) * Math.PI;
+        return [Math.cos(a) * (aw / 2), ah * 0.68 + Math.sin(a) * (ah * 0.32)];
+      }),
+      [-aw / 2, ah * 0.68],
+    ];
+    const paintArch = (P) => {
+      const { r } = P;
+      P.gradient(C.glassMint, C.glassFrame, 0.5);
+      P.felt(0.6);
+      P.layer(
+        (g) => {
+          g.fillStyle = C.shrubSage;
+          for (let i = 0; i < 24; i++) {
+            const a = Math.PI - (i / 23) * Math.PI;
+            const px = Math.cos(a) * (aw * 0.41) + (r() - 0.5) * 0.3;
+            const py = ah * 0.66 + Math.sin(a) * (ah * 0.26) + (r() - 0.5) * 0.24;
+            g.beginPath();
+            g.ellipse(px, py, 0.34, 0.2, a, 0, 7);
+            g.fill();
+          }
+          for (const sx of [-aw * 0.4, aw * 0.4]) {
+            for (let y = 0.5; y < ah * 0.66; y += 0.5) {
               g.beginPath();
-              g.arc(px + Math.cos(a) * 0.15, py + Math.sin(a) * 0.15, 0.15, 0, 7);
+              g.ellipse(sx + (r() - 0.5) * 0.18, y, 0.26, 0.16, r() * 2, 0, 7);
               g.fill();
             }
           }
-        }, col, { lip: 0.7 });
-      });
-      P.innerShade(C.ink, { alpha: 0.28, blurPx: 6 });
-    };
-    return [pts, paint];
-  }
-
-  /** Traditional Stone Garden Lantern (glows warmly at sunset & night) */
-  function stoneLanternPiece() {
-    const pts = P2.fromDrawing(
-      (g) => {
-        D.rect(g, -0.34, 0, 0.68, 0.24, 0.05);
-        D.rect(g, -0.15, 0.22, 0.3, 0.92, 0.03);
-        D.rect(g, -0.3, 1.1, 0.6, 0.16, 0.04);
-        D.rect(g, -0.24, 1.24, 0.48, 0.52, 0.04);
-        D.poly(g, [[-0.46, 1.74], [0, 2.12], [0.46, 1.74]]);
-        D.ell(g, 0, 2.2, 0.1, 0.1);
-      },
-      { w: 1.0, h: 2.35, name: 'lantern' }
-    );
-    const paint = (P) => {
-      const { box } = P;
-      P.gradient(P2.shade(C.stone, 0.12), P2.shade(C.stone, -0.16), 0.5);
-      P.felt(0.7);
-      P.marks('dot', { color: P2.shade(C.stone, -0.45), alpha: 0.35, size: 0.04, density: 0.4 });
-      P.glow((gg) => {
-        gg.fillStyle = C.windowGlow;
-        gg.fillRect(box.x0 + box.w * 0.32, box.y0 + box.h * 0.54, box.w * 0.36, box.h * 0.19);
-      });
-      P.innerShade(C.ink, { alpha: 0.32, blurPx: 5 });
-    };
-    return [pts, paint];
-  }
-
-  /** Outdoor Watercolor Easel Card (for Yige's garden painting corner!) */
-  function gardenEaselPiece() {
-    const pts = P2.fromDrawing(
-      (g) => {
-        D.rect(g, -0.75, 0, 0.16, 2.1);
-        D.rect(g, 0.59, 0, 0.16, 2.1);
-        D.rect(g, -0.1, 0.6, 0.2, 2.35);
-        D.rect(g, -0.92, 0.95, 1.84, 1.48, 0.06);
-        D.rect(g, -1.02, 0.85, 2.04, 0.18, 0.04);
-      },
-      { w: 2.2, h: 3.1, name: 'easel' }
-    );
-    const paint = (P) => {
-      const { box, g } = P;
-      P.gradient(P2.shade(C.wood, 0.16), P2.shade(C.wood, -0.12), 0.5);
-      P.felt(0.6);
-      // Cream canvas painting of pink roses on the easel!
-      P.layer((gg) => {
-        gg.fillStyle = '#fbf6ec';
-        gg.fillRect(box.x0 + box.w * 0.12, box.y0 + box.h * 0.34, box.w * 0.76, box.h * 0.45);
-      }, '#fbf6ec', { lip: 0.7 });
-      P.draw(() => {
-        const cx = box.x0 + box.w * 0.5;
-        const cy = box.y0 + box.h * 0.56;
-        g.fillStyle = C.sageLight;
-        g.beginPath(); g.ellipse(cx, cy - 0.15, box.w * 0.24, box.h * 0.09, 0, 0, 7); g.fill();
-        g.fillStyle = C.rosePink;
-        g.beginPath(); g.arc(cx - 0.18, cy + 0.08, box.w * 0.09, 0, 7); g.fill();
-        g.fillStyle = C.sakuraBlush;
-        g.beginPath(); g.arc(cx + 0.16, cy + 0.12, box.w * 0.08, 0, 7); g.fill();
-        g.fillStyle = C.roseCream;
-        g.beginPath(); g.arc(cx, cy - 0.04, box.w * 0.075, 0, 7); g.fill();
-      });
-      P.innerShade(C.ink, { alpha: 0.24, blurPx: 4 });
-    };
-    return [pts, paint];
-  }
-
-  /** Stone Wishing Well with Rose-Terracotta Shingled Roof */
-  function gardenWellPiece() {
-    const pts = P2.fromDrawing(
-      (g) => {
-        D.rect(g, -0.68, 0, 1.36, 0.68, 0.08);
-        D.rect(g, -0.58, 0.56, 0.12, 0.82);
-        D.rect(g, 0.46, 0.56, 0.12, 0.82);
-        D.poly(g, [[-0.92, 1.26], [0, 1.78], [0.92, 1.26]]);
-      },
-      { w: 2.0, h: 1.9, name: 'well' }
-    );
-    const paint = (P) => {
-      const { box, g } = P;
-      P.gradient(P2.shade(C.stone, 0.12), P2.shade(C.stone, -0.14), 0.45);
-      P.marks('brick', { color: P2.shade(C.stone, -0.4), alpha: 0.45, size: 0.09 });
-      P.draw(() => {
-        g.fillStyle = C.wood;
-        g.fillRect(box.x0 - 1, box.y0 + box.h * 0.36, box.w + 2, box.h * 0.34);
-        g.fillStyle = C.roofRose;
-        g.fillRect(box.x0 - 1, box.y0 + box.h * 0.68, box.w + 2, box.h * 0.36);
-      });
-      P.marks('scallop', { color: P2.shade(C.roofRose, -0.32), alpha: 0.55, size: 0.11, region: { ...box, y0: box.y0 + box.h * 0.7 } });
-      P.innerShade(C.ink, { alpha: 0.28, blurPx: 5 });
-    };
-    return [pts, paint];
-  }
-
-  // Piece catalogue
-  const K = {
-    sakuraTree: () => {
-      const h = between(7.2, 9.4);
-      const w = h * between(0.78, 0.88);
-      return [
-        P2.roughen(EX.shape.tree(rnd, { w, h, lobes: 8, canopy: 0.76, trunk: 0.24 }), rnd),
-        paintBlossomTree(C.sakuraBlush, [C.rosePink, C.roseCream, C.roseDeep]),
-      ];
-    },
-    peachTree: () => {
-      const h = between(6.8, 8.8);
-      const w = h * between(0.78, 0.88);
-      return [
-        P2.roughen(EX.shape.tree(rnd, { w, h, lobes: 8, canopy: 0.76, trunk: 0.24 }), rnd),
-        paintBlossomTree(C.peachBloom, [C.roseCream, C.rosePink, '#f7d5a8']),
-      ];
-    },
-    creamTree: () => {
-      const h = between(6.8, 8.9);
-      const w = h * between(0.78, 0.88);
-      return [
-        P2.roughen(EX.shape.tree(rnd, { w, h, lobes: 8, canopy: 0.76, trunk: 0.24 }), rnd),
-        paintBlossomTree(C.roseCream, ['#fff9ec', C.sakuraBlush, C.sageLight]),
-      ];
-    },
-    springTree: () => {
-      const h = between(7.2, 9.2);
-      const w = h * between(0.76, 0.86);
-      return [
-        P2.roughen(EX.shape.tree(rnd, { w, h, lobes: 8, canopy: 0.75, trunk: 0.24 }), rnd),
-        EX.paintTree({ leaf: C.sageLight, trunk: C.bark, accents: [C.sageDark, C.roseCream], ink: C.ink }, { trunkTop: 0.24 }),
-      ];
-    },
-    pine: () => {
-      const h = between(7.6, 10.0);
-      return [
-        P2.roughen(EX.shape.pine(rnd, { w: h * 0.58, h }), rnd),
-        EX.paintPine({ leaf: C.sageDark, trunk: C.bark, ink: C.ink }),
-      ];
-    },
-    roseHedge: () => roseHedgePiece(between(3.8, 5.2), between(1.9, 2.35)),
-    flowers: () => [
-      P2.roughen(mound(5.4, 2.0, 11, 0.24), rnd),
-      EX.paintBush({ leaf: C.sageMid }, { bands: 0, flowers: true, motifs: false }),
-    ],
-    tuft: () => [tuft(3.2, 2.2, 7), EX.paintBush({ leaf: C.sageLight }, { bands: 2, flowers: false, motifs: false })],
-    reeds: () => [tuft(2.8, 3.4, 9), EX.paintBush({ leaf: C.sageDark }, { bands: 1, flowers: false, motifs: false })],
-    rock: () => {
-      const w = between(3.2, 4.8);
-      return [P2.roughen(mound(w, w * 0.54, 4, 0.1), rnd), EX.paintRock({ stone: C.stone, ink: C.ink })];
-    },
-    lantern: () => stoneLanternPiece(),
-    easel: () => gardenEaselPiece(),
-    well: () => gardenWellPiece(),
-    bench: () => [EX.props.bench(2.1), EX.paintWood({ wood: C.wood })],
-    fence: () => [EX.shape.fence({ w: 5.4, h: 1.9, pickets: 6 }), EX.paintWood({ wood: '#c8986b' }, { planks: 1 })],
-    sign: () => [EX.props.signpost(3.0), EX.paintWood({ wood: '#c08c5c' }, { planks: 1 })],
-    cat: () => EX.critter.cat(2.0, { coat: '#e39850' }),
-    duck: () => EX.critter.duck(1.6),
-    hill: (k) => [
-      P2.roughen(peak(12 - k * 1.8, 8.2 - k * 1.7), rnd),
-      EX.paintHill({ ground: P2.shade(C.hillGreen, -0.14 + k * 0.11), accent: C.roseCream, ink: C.ink }),
-    ],
-  };
-
-  function roseBushStack(x, z, { yaw = 0, scale = 1, sway = 0.6 } = {}) {
-    const w = between(4.8, 6.6);
-    const col = rnd() < 0.55 ? C.sageDark : C.sageMid;
-    const inner = P2.mix(col, '#f0d8c8', 0.42);
-    const node = layeredCard(
-      [
-        { pts: P2.roughen(mound(w, w * 0.42, 6, 0.2), rnd), paint: EX.paintBush({ leaf: P2.shade(col, -0.08) }, { bands: 0, motifs: false, grass: false }) },
-        { pts: P2.roughen(mound(w * 0.74, w * 0.32, 5, 0.15), rnd), paint: EX.paintBush({ leaf: inner, stem: C.sageDark }, { bands: 0, flowers: true }), z: 0.42 },
-      ],
-      H.cardOpts(x, z, scale, null, RES)
-    );
-    return popup(null, null, { node, height: w * 0.42, x, z, yaw, scale, sway });
-  }
-
-  // Strict water-clearance helpers so NOTHING ever stands in the stream or pond!
-  const streamDist = (x, z) => {
-    let d = 1e9;
-    for (let s = -7; s <= 7; s += 0.25) d = Math.min(d, Math.hypot(x - streamX(z + s), s));
-    return d;
-  };
-  const pathDist = (x, z) => {
-    let d = 1e9;
-    for (let s = -5; s <= 5; s += 0.25) d = Math.min(d, Math.hypot(x - pathX(z + s), s));
-    return d;
-  };
-  const keepOut = [];
-  const mark = (x, z, r) => keepOut.push([x, z, r]);
-  const isDry = (x, z, margin = 4.0) => streamDist(x, z) > margin && !inPond(x, z, 1.24);
-  const free = (x, z, m = 0) =>
-    isDry(x, z, 3.6 + m) &&
-    pathDist(x, z) > 1.85 + m &&
-    Math.hypot(x - PLAZA.x, z - PLAZA.z) > PLAZA.r + m &&
-    keepOut.every(([hx, hz, r]) => Math.hypot(x - hx, z - hz) > r + m);
-
-  function placeRoseArbor(x, z, yaw = 0, scale = 1, bloomCol = C.rosePink, bloomCol2 = C.roseCream) {
-    // Hard guard: never place an arbor overlapping water!
-    if (!isDry(x, z, 4.6)) return null;
-    const ar = roseArborPiece({ bloomCol, bloomCol2 });
-    const opts = H.cardOpts(x, z, scale, null, RES);
-    const front = makeCard(ar.outer, { ...opts, paint: ar.paint, back: 'mirror', seed: Math.round(Math.abs(x * 11 + z * 7)) + 1 });
-    const back = makeCard(ar.outer, { ...opts, paint: ar.paint, back: 'mirror', seed: Math.round(Math.abs(x * 13 + z * 5)) + 9 });
-    back.position.z = -1.5;
-    const grp = new H.THREE.Group();
-    grp.add(front, back);
-    return popup(null, null, { node: grp, height: ar.h, x, z, yaw, scale, solid: 2.2 });
-  }
-
-  const LIFE = { chimneys: [], flowers: [], floaters: [], creatures: [] };
-
-  function group(x, z, kinds, size = 1, ok = free) {
-    clusterLayout(x, z, { n: kinds.length, size: size * 5.2, seed: Math.round(x * 13 + z * 7) & 1023 }).forEach((c, i) => {
-      if (!ok(c.x, c.z, 0.2)) return;
-      if (kinds[i] === 'bush') {
-        roseBushStack(c.x, c.z, { yaw: c.yaw, scale: c.scale * size });
-        LIFE.flowers.push([c.x, c.z]);
-        return;
-      }
-      const [pts, paint] = K[kinds[i]]();
-      const h = popup(pts, paint, {
-        x: c.x,
-        z: c.z,
-        yaw: c.yaw,
-        scale: c.scale * size,
-        sway: ['tuft', 'reeds', 'flowers', 'roseHedge'].includes(kinds[i]) ? 0.55 : 0,
-      });
-      if (kinds[i] === 'flowers' || kinds[i] === 'roseHedge') LIFE.flowers.push([c.x, c.z]);
-      if (kinds[i] === 'cat') LIFE.creatures.push([h, 'pet']);
-    });
-  }
-
-  // ---- 4. Rich Spring Courtyard Landmarks ----
-  const side = (z) => Math.sign(pathX(z) - streamX(z)) || 1;
-  const at = (z, off) => [pathX(z) + side(z) * off, z];
-  const houseColors = (roof) => ({ wall: C.wall, roof, window: C.windowGlow, door: C.doorTeal, ink: C.ink });
-
-  // 1) Yige's Sunlit Studio Cottage + Rear Garden Cottage
-  const cottages = [
-    [at(-10.5, 5.8), { w: 5.4, d: 4.2, wallH: 3.6, roofH: 2.6 }, C.roofRose, 71, -0.24, 3.4, 4.8],
-    [at(-18.0, 6.4), { w: 4.5, d: 3.6, wallH: 3.1, roofH: 2.3, windows: 1 }, C.roofTerracotta, 79, 0.18, 3.0, 4.2],
-  ];
-  for (const [[x, z], dims, roof, seed, yaw, solid, keep] of cottages) {
-    if (!isDry(x, z, 4.5)) continue;
-    const node = boxHouse({ ...dims, colors: houseColors(roof), paper: H.paper, seed, print: H.cardOpts(x, z) });
-    const h = popup(null, null, { node, height: dims.wallH + dims.roofH, x, z, yaw, solid });
-    if (node.userData.chimneyTop) LIFE.chimneys.push(node.userData.chimneyTop);
-    H.glowing(h.group);
-    H.lamp(x + Math.sin(yaw) * 2.6, 2.2, z + Math.cos(yaw) * 2.6, 1.0, 13);
-    mark(x, z, keep);
-  }
-
-  // 2) Botanical Rose Glasshouse / Conservatory on the sunny western terrace (far clear of stream!)
-  {
-    const gx = streamX(-7.5) - 8.2;
-    const gz = -7.5;
-    if (isDry(gx, gz, 5.0)) {
-      buildGlasshouse(gx, gz, 0.28);
-      mark(gx, gz, 4.6);
-      LIFE.flowers.push([gx, gz + 2]);
-    }
-  }
-
-  // 3) Stone Wishing Well & Outdoor Watercolor Easel Nook
-  {
-    const [wx, wz] = at(-7.0, 10.6);
-    if (isDry(wx, wz, 4.2)) {
-      popup(...K.well(), { x: wx, z: wz, yaw: -0.25, scale: 1.45, solid: 1.3 });
-      mark(wx, wz, 2.3);
-    }
-  }
-  {
-    // Painter's easel standing on dry grass overlooking the lily pond!
-    const ex = POND.x + POND.rx + 2.4;
-    const ez = POND.z - 2.6;
-    if (isDry(ex, ez, 4.0)) {
-      popup(...K.easel(), { x: ex, z: ez, yaw: -0.35, scale: 1.05 });
-      mark(ex, ez, 2.0);
-    }
-  }
-
-  // 4) Climbing-Rose & Wisteria Garden Arbors — ALL strictly on dry garden meadows!
-  const arborSpots = [
-    [pathX(-3.8) + 5.6, -3.8, -0.34, C.rosePink, C.roseCream],
-    [pathX(1.2) + 7.2, 1.2, -0.48, C.wisteria, C.sakuraBlush],
-    [streamX(-1.5) - 7.8, -1.5, 0.3, C.rosePink, C.peachBloom],
-    [pathX(-14.5) + 12.2, -14.5, -0.22, C.sakuraBlush, C.roseCream],
-  ];
-  for (const [ax, az, ayaw, c1, c2] of arborSpots) {
-    if (placeRoseArbor(ax, az, ayaw, 1.0, c1, c2)) {
-      LIFE.flowers.push([ax, az]);
-      mark(ax, az, 3.2);
-    }
-  }
-
-  // 5) Floral Rose Hedges lining the garden walkways & western terrace
-  for (const [hx, hz, hyaw] of [
-    [pathX(-1.5) + 3.0, -1.5, -0.45],
-    [pathX(4.2) + 4.8, 4.2, -0.2],
-    [pathX(-7.8) + 2.8, -7.8, -0.35],
-    [PLAZA.x - 4.4, PLAZA.z + 1.5, 0.25],
-    [PLAZA.x + 4.4, PLAZA.z - 2.0, -0.35],
-    [streamX(-4.0) - 6.6, -4.0, 0.3],
-    [streamX(3.5) - 6.4, 3.5, 0.18],
-    [16.0, -8.5, -0.3],
-  ]) {
-    if (!isDry(hx, hz, 3.8)) continue;
-    popup(...K.roseHedge(), { x: hx, z: hz, yaw: hyaw, sway: 0.4 });
-    LIFE.flowers.push([hx, hz]);
-    mark(hx, hz, 2.3);
-  }
-
-  // 6) Walkable Arched Garden Bridge where footpath crosses the spring stream
-  let bz = -18;
-  for (let z = -42; z < 10; z += 0.1) {
-    if (Math.sign(pathX(z) - streamX(z)) !== Math.sign(pathX(z + 0.1) - streamX(z + 0.1))) {
-      bz = z;
-      break;
-    }
-  }
-  {
-    const dxp = pathX(bz + 0.5) - pathX(bz - 0.5);
-    const dxr = streamX(bz + 0.5) - streamX(bz - 0.5);
-    const yawB = Math.atan2(dxp, 1);
-    const cross = Math.abs(Math.sin(yawB - Math.atan2(dxr, 1)));
-    const span = Math.min(14.5, (2 * 3.2) / Math.max(0.4, cross) + 1.6);
-    const br = popup(null, null, {
-      node: bridge({
-        span,
-        width: 3.1,
-        paper: H.paper,
-        colors: { stone: C.stone, wood: C.wood },
-        seed: 91,
-        paints: {
-          deck: EX.paintWood({ wood: C.wood }, { planks: 5 }),
-          side: (deckH, arch) => EX.paintBridgeSide({ stone: C.stone, wood: C.wood }, { deckH, arch }),
         },
-      }),
-      height: 4,
-      x: streamX(bz),
-      z: bz,
-      yaw: yawB,
-      self: true,
-    });
-    walk.add(br.pivot.children[0]);
-    mark(streamX(bz), bz, span / 2 + 1.4);
-  }
-  walk.block((x, z) => streamDist(x, z) < 2.6);
-
-  // 7) Lily Pond Wooden Jetty, Reeds & Floating Ducks
-  {
-    const JW = 5.4, JD = 1.9, JH = 0.52;
-    const x0 = POND.x + POND.rx * 0.94;
-    const jx = x0 - JW / 2 + 0.4;
-    const jz = POND.z + JD / 2;
-    const posts = (w, h) =>
-      P2.fromDrawing(
-        (gg) => {
-          D.rect(gg, -w / 2, h - 0.16, w, 0.16);
-          const n = Math.round(w / 0.75);
-          for (let i = 0; i <= n; i++) D.rect(gg, -w / 2 + (n ? (i * (w - 0.16)) / n : 0), 0, 0.16, h);
-        },
-        { w: w + 0.1, h: h + 0.05, name: 'posts' }
+        C.shrubSage,
+        { lip: 0.65 }
       );
-    const wood = (n, vertical) => EX.paintWood({ wood: C.wood }, { planks: n, vertical });
-    const jetty = platform({
-      w: JW,
-      d: JD,
-      h: JH,
-      paper: H.paper,
-      seed: 141,
-      facePts: posts(JW, JH),
-      supportPts: posts(JW * 0.9, JH).map(([px, py]) => [px, py - JH]),
-      paints: { face: wood(1, true), deck: wood(Math.round(JW / 0.42), true), support: wood(1, true) },
-      print: H.cardOpts(jx, jz),
+      [C.rosePink, C.sakuraBase, C.magnoliaCream].forEach((col, ci) => {
+        P.layer(
+          (g) => {
+            g.fillStyle = col;
+            for (let i = 0; i < 16; i++) {
+              if (i % 3 !== ci) continue;
+              const a = Math.PI - (i / 15) * Math.PI;
+              const px = Math.cos(a) * (aw * 0.4) + (r() - 0.5) * 0.28;
+              const py = ah * 0.65 + Math.sin(a) * (ah * 0.25) + (r() - 0.5) * 0.26;
+              for (let p = 0; p < 5; p++) {
+                const pa = (p / 5) * 6.283;
+                g.beginPath();
+                g.arc(px + Math.cos(pa) * 0.14, py + Math.sin(pa) * 0.14, 0.14, 0, 7);
+                g.fill();
+              }
+            }
+          },
+          col,
+          { lip: 0.7 }
+        );
+      });
+      P.innerShade(C.ink, { alpha: 0.2, blurPx: 5 });
+    };
+    const opts = H.cardOpts(ax, az, 1, null, RES);
+    const frontArch = makeCard(archOuter, { ...opts, paint: paintArch, back: 'mirror', seed: 171 });
+    const backArch = makeCard(archOuter, { ...opts, paint: paintArch, back: 'mirror', seed: 177 });
+    backArch.position.z = -1.25;
+    const archGrp = new H.THREE.Group();
+    archGrp.add(frontArch, backArch);
+    popup(null, null, { node: archGrp, height: ah, x: ax, z: az, yaw, solid: 1.6 });
+
+    LIFE.flowers.push([ax, az], [x, z + 2.5]);
+    landmarks.conservatory = { x, z, ax, az };
+  }
+
+  // === LANDMARK 5: Central Stepping-Stone Patio + Printed Woven Rug + Paper-Cut Ginger Cat ===
+  function buildCatPatio() {
+    if (catNapImg) {
+      const catCard = imageCard(catNapImg, {
+        height: 2.05,
+        paper: H.paper,
+        thickness: 0.08,
+        back: 'mirror',
+        rim: 0.035,
+        tooth: 0.42,
+      });
+      popup(null, null, { node: catCard, height: 2.05, x: RUG.x, z: RUG.z, yaw: 0.06 });
+    } else {
+      popup(...EX.critter.cat(1.9, { coat: '#e39850' }), { x: RUG.x, z: RUG.z, yaw: 0.08 });
+    }
+    landmarks.cat = { x: RUG.x, z: RUG.z };
+  }
+
+  // === LANDMARK 6: Large Gingham Picnic Blanket + Woven Picnic Basket & Afternoon Tea ===
+  function buildPicnicCorner() {
+    // Woven wicker picnic basket with arched handle
+    const basketPts = P2.fromDrawing(
+      (gg) => {
+        D.rect(gg, -0.78, 0, 1.56, 0.88, 0.1);
+        D.rect(gg, -0.84, 0.82, 1.68, 0.22, 0.08);
+        gg.beginPath();
+        gg.arc(0, 0.98, 0.56, 0, Math.PI, false);
+        gg.arc(0, 0.98, 0.42, Math.PI, 0, true);
+        gg.closePath();
+        gg.fill();
+      },
+      { w: 1.9, h: 1.65, name: 'picnicBasket' }
+    );
+    const paintBasket = (P) => {
+      const { box, g } = P;
+      P.gradient('#e3bf8c', '#c1935d', 0.5);
+      P.felt(0.55);
+      P.marks('hatch', { color: P2.rgba(C.ink, 0.34), alpha: 0.42, size: 0.1, angle: 0.72 });
+      P.marks('hatch', { color: P2.rgba(C.ink, 0.34), alpha: 0.42, size: 0.1, angle: -0.72 });
+      P.draw(() => {
+        g.fillStyle = '#fcf7eb';
+        g.fillRect(box.x0 + box.w * 0.14, box.y0 + box.h * 0.48, box.w * 0.72, box.h * 0.08);
+        g.strokeStyle = P2.rgba(C.ginghamRose, 0.78);
+        g.lineWidth = 0.035;
+        g.beginPath();
+        g.moveTo(box.x0 + box.w * 0.14, box.y0 + box.h * 0.52);
+        g.lineTo(box.x0 + box.w * 0.86, box.y0 + box.h * 0.52);
+        g.stroke();
+      });
+      P.innerShade(C.ink, { alpha: 0.22, blurPx: 4 });
+    };
+    popup(basketPts, paintBasket, { x: PICNIC.x - 1.15, z: PICNIC.z - 0.45, yaw: 0.26, scale: 1.18 });
+
+    // Porcelain Teapot + Teacups & Pastry Plate on the Gingham Blanket
+    const teaPts = P2.fromDrawing(
+      (gg) => {
+        D.ell(gg, -0.42, 0.48, 0.42, 0.38);
+        D.ell(gg, -0.42, 0.88, 0.14, 0.1);
+        D.rect(gg, -0.05, 0.44, 0.24, 0.14);
+        D.rect(gg, 0.28, 0.08, 0.68, 0.16, 0.06);
+        D.ell(gg, 0.52, 0.36, 0.22, 0.18);
+        D.ell(gg, 0.76, 0.32, 0.18, 0.15);
+      },
+      { w: 2.0, h: 1.15, name: 'teaSet' }
+    );
+    const paintTea = (P) => {
+      const { box, g } = P;
+      P.gradient('#fcf8ef', '#e5ddce', 0.5);
+      P.felt(0.4);
+      P.draw(() => {
+        g.fillStyle = C.postboxBlue;
+        g.beginPath();
+        g.arc(box.x0 + box.w * 0.29, box.y0 + box.h * 0.42, box.w * 0.16, 0, 7);
+        g.fill();
+        g.fillStyle = '#e0b074';
+        g.beginPath();
+        g.arc(box.x0 + box.w * 0.76, box.y0 + box.h * 0.32, box.w * 0.1, 0, 7);
+        g.fill();
+        g.fillStyle = C.rosePink;
+        g.beginPath();
+        g.arc(box.x0 + box.w * 0.75, box.y0 + box.h * 0.42, box.w * 0.045, 0, 7);
+        g.fill();
+      });
+      P.innerShade(C.ink, { alpha: 0.2, blurPx: 4 });
+    };
+    popup(teaPts, paintTea, { x: PICNIC.x + 0.8, z: PICNIC.z + 0.38, yaw: -0.18, scale: 1.12 });
+
+    landmarks.picnic = { x: PICNIC.x, z: PICNIC.z };
+  }
+
+  // === LANDMARK 7: Petite Vintage French Pastel-Blue Garden Postbox ===
+  function buildFrenchPostbox(x, z, yaw = 0.22) {
+    const postPts = P2.fromDrawing(
+      (gg) => {
+        D.rect(gg, -0.44, 0, 0.88, 0.22, 0.04);
+        D.rect(gg, -0.36, 0.2, 0.72, 1.56, 0.04);
+        D.ell(gg, 0, 1.76, 0.4, 0.32);
+        D.rect(gg, -0.43, 1.66, 0.86, 0.14, 0.04);
+      },
+      { w: 1.0, h: 2.2, name: 'frenchPostbox' }
+    );
+    const paintPostbox = (P) => {
+      const { box, g } = P;
+      P.gradient('#b2d3de', '#8cb5c4', 0.55);
+      P.felt(0.5);
+      P.draw(() => {
+        // Mail slot & cream vintage "POSTE" plate
+        g.fillStyle = '#48626e';
+        g.fillRect(box.x0 + box.w * 0.24, box.y0 + box.h * 0.65, box.w * 0.52, box.h * 0.055);
+        g.fillStyle = '#faf5e8';
+        g.fillRect(box.x0 + box.w * 0.26, box.y0 + box.h * 0.42, box.w * 0.48, box.h * 0.16);
+        g.strokeStyle = C.ink;
+        g.lineWidth = 0.028;
+        g.strokeRect(box.x0 + box.w * 0.26, box.y0 + box.h * 0.42, box.w * 0.48, box.h * 0.16);
+        // Tiny envelope line art inside plate
+        g.beginPath();
+        g.moveTo(box.x0 + box.w * 0.3, box.y0 + box.h * 0.55);
+        g.lineTo(box.x0 + box.w * 0.5, box.y0 + box.h * 0.46);
+        g.lineTo(box.x0 + box.w * 0.7, box.y0 + box.h * 0.55);
+        g.stroke();
+      });
+      P.innerShade(C.ink, { alpha: 0.2, blurPx: 4 });
+    };
+    popup(postPts, paintPostbox, { x, z, yaw, scale: 1.22, solid: 0.8 });
+    landmarks.postbox = { x, z };
+  }
+
+  // === LANDMARK 8: Miniature Wooden Paper Windmill Pavilion with Rotating Paper Sails ===
+  function buildWindmillPavilion(x, z, yaw = 0.14) {
+    const R = 1.55;
+    const hexFootprint = Array.from({ length: 6 }, (_, i) => {
+      const a = (i / 6) * Math.PI * 2 + Math.PI / 6;
+      return [Math.cos(a) * R, Math.sin(a) * R];
     });
-    popup(null, null, { node: jetty, height: JH, x: jx, z: jz, level: true });
-    walk.add(jetty);
-    for (const [a, r] of [[2.3, 1.02], [2.9, 1.04], [3.9, 1.0], [4.6, 1.03], [5.6, 1.05]]) {
-      popup(...K.reeds(), { x: POND.x + Math.cos(a) * POND.rx * r, z: POND.z + Math.sin(a) * POND.rz * r, yaw: (rnd() - 0.5) * 0.6, sway: 0.7 });
-    }
-    LIFE.floaters.push([popup(...K.duck(), { x: POND.x - 2.3, z: POND.z + 1.2, yaw: 0.65, scale: 1.1 }), 0.45]);
-    LIFE.floaters.push([popup(...K.duck(), { x: streamX(-10) + 0.4, z: -10, yaw: -0.35, scale: 0.95 }), 0.35]);
-    LIFE.floaters.push([popup(...K.duck(), { x: streamX(-2) - 0.3, z: -2, yaw: 0.45, scale: 0.9 }), 0.3]);
-    walk.block((x, z) => inPond(x, z, 0.98));
-    mark(POND.x, POND.z, Math.max(POND.rx, POND.rz) * 1.1);
+
+    const paintWindmillWall = (withDoor) => (P) => {
+      const { box, g } = P;
+      P.gradient(C.woodLight, C.wood, 0.55);
+      P.felt(0.6);
+      P.marks('plank', { color: P2.rgba(C.ink, 0.26), alpha: 0.35, size: 0.2 });
+      P.draw(() => {
+        if (withDoor) {
+          const dw = box.w * 0.42;
+          const dh = box.h * 0.44;
+          const dx = box.x0 + (box.w - dw) / 2;
+          g.fillStyle = C.woodDark;
+          g.beginPath();
+          g.moveTo(dx, box.y0);
+          g.lineTo(dx, box.y0 + dh * 0.72);
+          g.arc(dx + dw / 2, box.y0 + dh * 0.72, dw / 2, Math.PI, 0, true);
+          g.lineTo(dx + dw, box.y0);
+          g.closePath();
+          g.fill();
+          g.strokeStyle = C.ink;
+          g.lineWidth = 0.045;
+          g.stroke();
+        }
+      });
+      P.innerShade(C.ink, { alpha: 0.22, blurPx: 4 });
+    };
+
+    const paintWindmillCap = (P) => {
+      P.gradient(C.roofTerracotta, C.woodDark, 0.5);
+      P.felt(0.65);
+      P.marks('scallop', { color: P2.rgba(C.ink, 0.32), alpha: 0.38, size: 0.16 });
+      P.innerShade(C.ink, { alpha: 0.22, blurPx: 4 });
+    };
+
+    const towerNode = prismFold(hexFootprint, {
+      h: 3.15,
+      roof: 'pyramid',
+      roofH: 1.55,
+      center: true,
+      paper: H.paper,
+      seed: 190,
+      print: H.cardOpts(x, z),
+      paints: {
+        wall: [paintWindmillWall(true), paintWindmillWall(false)],
+        roof: paintWindmillCap,
+      },
+    });
+
+    // Rotating 4-Blade Lattice Paper Windmill Sails mounted cleanly onto the front of the pavilion!
+    const sailHub = new H.THREE.Group();
+    sailHub.position.set(0, 3.15, R * 0.94);
+
+    const bladePts = (() => {
+      const L = 2.75,
+        BW = 0.42,
+        HR = 0.28;
+      return [
+        [-HR, HR],
+        [-BW, L],
+        [BW, L],
+        [HR, HR],
+        [L, BW],
+        [L, -BW],
+        [HR, -HR],
+        [BW, -L],
+        [-BW, -L],
+        [-HR, -HR],
+        [-L, -BW],
+        [-L, BW],
+      ];
+    })();
+    const paintSails = (P) => {
+      const { box, g } = P;
+      const cx = (box.x0 + box.x1) / 2;
+      const cy = (box.y0 + box.y1) / 2;
+      P.gradient('#fcf6e7', '#ead4ae', 0.5);
+      P.felt(0.5);
+      P.draw(() => {
+        g.strokeStyle = C.woodDark;
+        g.lineWidth = 0.085;
+        // Main wooden cross spars
+        g.beginPath();
+        g.moveTo(box.x0, cy);
+        g.lineTo(box.x1, cy);
+        g.moveTo(cx, box.y0);
+        g.lineTo(cx, box.y1);
+        g.stroke();
+        // Delicate lattice cross-rungs along each of the 4 paper sails
+        g.lineWidth = 0.042;
+        for (let k = 1; k <= 5; k++) {
+          const d = (k / 5.5) * (box.w * 0.46);
+          const w = box.w * 0.068;
+          g.beginPath();
+          g.moveTo(cx - w, cy + d);
+          g.lineTo(cx + w, cy + d);
+          g.moveTo(cx - w, cy - d);
+          g.lineTo(cx + w, cy - d);
+          g.moveTo(cx + d, cy - w);
+          g.lineTo(cx + d, cy + w);
+          g.moveTo(cx - d, cy - w);
+          g.lineTo(cx - d, cy + w);
+          g.stroke();
+        }
+        // Central wooden hub disk
+        g.fillStyle = C.woodDark;
+        g.beginPath();
+        g.arc(cx, cy, box.w * 0.055, 0, 7);
+        g.fill();
+      });
+      P.innerShade(C.ink, { alpha: 0.18, blurPx: 4 });
+    };
+
+    const sailsCard = makeCard(bladePts, {
+      ...H.cardOpts(x, z),
+      paint: paintSails,
+      back: 'mirror',
+      seed: 196,
+      folds: [],
+    });
+    sailHub.add(sailsCard);
+    towerNode.add(sailHub);
+    rotatingWindmills.push(sailHub);
+
+    // Keep sails neatly tucked while folded flat, and pop out smoothly as the pavilion rises
+    const origFollow = towerNode.userData.follow;
+    towerNode.userData.follow = (p) => {
+      origFollow?.(p);
+      const s = Math.min(1, Math.max(0.001, (p - 0.35) / 0.65));
+      sailHub.scale.setScalar(s);
+    };
+    towerNode.userData.follow(1);
+
+    popup(null, null, { node: towerNode, height: 4.9, x, z, yaw, solid: 2.0 });
+    landmarks.windmill = { x, z };
   }
 
-  // 8) Stone Garden Lanterns, Benches, Fences & Signpost
-  for (const [z, sd] of [[-5.5, 1], [-14.0, -1], [1.2, -1], [5.2, 1], [-22.0, 1]]) {
-    const x = pathX(z) + side(z) * sd * 2.1;
-    if (!isDry(x, z, 3.8)) continue;
-    const lh = popup(...K.lantern(), { x, z, scale: 1.15 });
-    H.glowing(lh.group);
-    H.lamp(x, 2.6, z + 0.3, 0.78, 11);
-    mark(x, z, 1.2);
-  }
-  for (const [bx, bz2, byaw] of [
-    [...at(5.6, 3.2), -0.32],
-    [streamX(-5.0) - 5.2, -5.0, 0.35],
-    [15.5, -1.5, -0.4],
-  ]) {
-    if (!isDry(bx, bz2, 3.8)) continue;
-    popup(...K.bench(), { x: bx, z: bz2, yaw: byaw });
-    mark(bx, bz2, 2.2);
-  }
-  for (const [fx, fz, fyaw] of [
-    [...at(-2.5, 3.1), -0.45],
-    [streamX(-12.0) - 6.0, -12.0, 0.25],
-    [13.8, -11.5, -0.3],
-  ]) {
-    if (!isDry(fx, fz, 3.8)) continue;
-    popup(...K.fence(), { x: fx, z: fz, yaw: fyaw });
-    mark(fx, fz, 2.2);
-  }
-  {
-    const sx = pathX(bz + 4.2) + 2.3, sz = bz + 4.2;
-    if (isDry(sx, sz, 3.8)) {
-      popup(...K.sign(), { x: sx, z: sz, yaw: -0.35 });
-      mark(sx, sz, 1.3);
-    }
-  }
+  // Place all 8 Hero Landmarks!
+  buildStudioHouse(-14.8, -12.6, 0.36);
+  buildPondDeckAndEasel();
+  buildBridgeBenchAndGuitar();
+  buildConservatoryAndRoseArch(19.8, -12.4, -0.42);
+  buildCatPatio();
+  buildPicnicCorner();
+  buildFrenchPostbox(4.4, -0.9, 0.22);
+  buildWindmillPavilion(1.2, -14.8, 0.14);
 
-  // 9) Distant Layered Paper Hills framing the upper horizon
-  for (const [hx, hz] of [[-32, -38], [28, -36], [4, -42]]) {
-    for (let k = 0; k < 3; k++) popup(...K.hill(k), { x: hx + (k - 1) * 0.9, z: hz + k * 1.4 });
-    mark(hx, hz + 1.4, 6.0);
-  }
-
-  // 10) Hero Blossom Groves framing the wider courtyard
-  const heroTrees = [
-    [PLAZA.x - 4.8, PLAZA.z - 4.4, 'sakuraTree'],
-    [PLAZA.x - 1.2, PLAZA.z - 5.2, 'creamTree'],
-    [PLAZA.x + 6.2, PLAZA.z - 5.6, 'sakuraTree'],
-    [POND.x - 4.8, POND.z - 3.6, 'creamTree'],
-    [POND.x + 4.4, POND.z + 4.4, 'springTree'],
-    [17.5, -6.5, 'peachTree'],
-    [22.0, -13.0, 'sakuraTree'],
-    [-26.0, -12.0, 'sakuraTree'],
-    [-23.5, 2.5, 'peachTree'],
-  ];
-  for (const [tx, tz, kind] of heroTrees) {
-    if (free(tx, tz, 0.6)) {
-      popup(...K[kind](), { x: tx, z: tz, cross: true, sway: 0.75 });
-      mark(tx, tz, 2.8);
-    }
-  }
-
-  // ---- 5. Lush Expanded Botanical Fill across the entire wider frame ----
-  rnd = P2.rng(505);
-  const cellSeed = (gx, gz, salt) =>
-    (Math.imul(Math.round(gx * 10), 73856093) ^ Math.imul(Math.round(gz * 10), 19349663) ^ Math.imul(salt, 83492791)) >>> 0;
-  const ph = [rnd() * 6.28, rnd() * 6.28, rnd() * 6.28, rnd() * 6.28];
-  const lush = (x, z) =>
-    0.52 +
-    0.22 * Math.sin(x * 0.11 + ph[0]) * Math.sin(z * 0.13 + ph[1]) +
-    0.16 * Math.sin(x * 0.19 + z * 0.14 + ph[2]) +
-    0.1 * Math.sin(x * 0.05 - z * 0.28 + ph[3]);
-
-  const trees = [];
-  const placed = [];
-  const DRESS = ['bush', 'bush', 'roseHedge', 'flowers', 'flowers', 'rock', 'tuft', 'tuft', 'cat'];
-  const CAP = { cat: 2 };
-  const used = {};
-  const kindsFor = (n) => {
-    const out = [];
-    const maxKinds = [...new Set(DRESS)].filter((k) => (used[k] || 0) < (CAP[k] ?? Infinity)).length;
-    n = Math.min(n, maxKinds);
-    while (out.length < n) {
-      const k = DRESS[Math.floor(rnd() * DRESS.length)];
-      if (!out.includes(k) && (used[k] || 0) < (CAP[k] ?? Infinity)) {
-        out.push(k);
-        used[k] = (used[k] || 0) + 1;
-      }
-    }
-    return out;
+  // ---- 7. Curated Perimeter Botanical Framing (Zero Cluttered Random Scatter!) ----
+  const K = {
+    sakura: () => {
+      const h = between(7.0, 8.6);
+      return [
+        P2.roughen(EX.shape.tree(rnd, { w: h * 0.82, h, lobes: 8, canopy: 0.76, trunk: 0.24 }), rnd),
+        paintWatercolorBlossomTree(C.sakuraBase, [C.sakuraMid, '#fbe2e7', C.rosePink]),
+      ];
+    },
+    magnolia: () => {
+      const h = between(6.6, 8.2);
+      return [
+        P2.roughen(EX.shape.tree(rnd, { w: h * 0.82, h, lobes: 8, canopy: 0.76, trunk: 0.24 }), rnd),
+        paintWatercolorBlossomTree(C.magnoliaCream, ['#fffdf8', C.magnoliaShade, '#e2e9d3']),
+      ];
+    },
+    sageTree: () => {
+      const h = between(6.8, 8.4);
+      return [
+        P2.roughen(EX.shape.tree(rnd, { w: h * 0.8, h, lobes: 8, canopy: 0.76, trunk: 0.24 }), rnd),
+        paintWatercolorBlossomTree(C.shrubSage, ['#b7cca7', C.cypressLight, C.magnoliaCream]),
+      ];
+    },
+    cypress: () => cypressTreePiece(between(8.4, 10.8)),
+    roseBush: () => roseShrubPiece(between(3.4, 4.8), between(1.9, 2.5), true),
+    plainBush: () => roseShrubPiece(between(3.0, 4.2), between(1.7, 2.2), false),
+    lavender: () => lavenderTuftPiece(between(2.2, 2.9), between(1.7, 2.2)),
   };
 
-  const corridor = (x, z) => z > PLAZA.z - 1 && z < PLAZA.z + 12 && Math.abs(x - PLAZA.x) < 6.0 + (z - PLAZA.z) * 0.25;
+  // Curated perimeter trees — faithful to the exact silhouette rhythm of the approved blueprint
+  const CURATED_TREES = [
+    // Upper-left & behind Studio House
+    [-21.5, -16.8, 'cypress', 1.0],
+    [-19.2, -18.5, 'cypress', 0.92],
+    [-11.8, -19.8, 'sakura', 1.05],
+    [-8.2, -16.2, 'sakura', 0.92],
+    [-5.4, -13.2, 'magnolia', 0.9],
+    [-6.6, -20.8, 'cypress', 1.05],
+    [-4.6, -19.4, 'cypress', 0.92],
+    [-2.4, -18.2, 'sageTree', 0.96],
 
-  for (let gz = -56; gz <= 24; gz += 3.1) {
-    for (let gx = -56; gx <= 56; gx += 3.1) {
-      rnd = P2.rng(cellSeed(gx, gz, 19));
-      const x = gx + (rnd() - 0.5) * 2.5;
-      const z = gz + (rnd() - 0.5) * 2.5;
-      const l = lush(x, z);
-      if (!H.inFrame(x, z, 0.12, 4) || l < 0.24 || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 2.9)) continue;
-      placed.push([x, z]);
+    // Left outer meadow border (framing house & pond with zero clipping)
+    [-27.8, -12.6, 'sakura', 1.08],
+    [-24.2, -10.8, 'magnolia', 0.92],
+    [-22.6, -6.5, 'sakura', 0.98],
+    [-28.4, -5.6, 'sakura', 1.12],
+    [-25.6, -1.2, 'magnolia', 0.96],
+    [-29.2, 2.8, 'cypress', 1.08],
+    [-26.5, 4.4, 'cypress', 0.96],
+    [-22.5, 8.2, 'sakura', 0.96],
+    [-19.2, 10.6, 'magnolia', 0.94],
+    [-29.0, 10.2, 'magnolia', 1.05],
 
-      if (l > 0.52 && free(x, z, 1.4) && !corridor(x, z) && trees.every(([tx, tz]) => Math.hypot(x - tx, z - tz) > 4.7)) {
-        trees.push([x, z]);
-        const pick = rnd();
-        const kind = pick < 0.34 ? 'sakuraTree' : pick < 0.56 ? 'creamTree' : pick < 0.72 ? 'peachTree' : pick < 0.88 ? 'springTree' : 'pine';
-        popup(...K[kind](), { x, z, cross: true, sway: 0.72 });
-      } else if (free(x, z, 0.85)) {
-        group(x, z, kindsFor(3 + Math.floor(rnd() * 4)), 1.08);
-      }
-    }
+    // Upper-right & behind Glass Conservatory
+    [13.8, -16.8, 'cypress', 1.02],
+    [15.6, -18.4, 'cypress', 0.94],
+    [18.8, -19.6, 'sakura', 1.02],
+    [24.4, -18.8, 'cypress', 1.08],
+    [26.6, -17.0, 'cypress', 0.96],
+    [28.8, -16.2, 'cypress', 1.04],
+
+    // Right outer meadow border (beside Conservatory, Bench & lower-right stream)
+    [29.2, -9.8, 'sakura', 1.06],
+    [32.2, -6.4, 'magnolia', 1.0],
+    [27.8, -3.5, 'cypress', 1.02],
+    [25.2, -2.0, 'cypress', 0.92],
+    [21.6, 4.2, 'cypress', 0.98],
+    [23.5, 3.4, 'cypress', 0.9],
+    [28.4, 2.2, 'magnolia', 0.98],
+    [31.0, 8.5, 'sakura', 1.08],
+    [27.2, 12.6, 'sageTree', 0.95],
+
+    // Far-back rolling meadow horizon accents (subtle depth, never cluttered)
+    [-29.5, -24.5, 'sageTree', 1.05],
+    [-15.5, -26.5, 'magnolia', 0.98],
+    [2.5, -25.5, 'sageTree', 0.96],
+    [22.5, -25.5, 'magnolia', 1.0],
+  ];
+
+  for (const [tx, tz, kind, sc] of CURATED_TREES) {
+    if (!isDry(tx, tz, 3.2)) continue;
+    const [pts, paint] = K[kind]();
+    popup(pts, paint, {
+      x: tx,
+      z: tz,
+      cross: true,
+      scale: sc,
+      sway: kind === 'cypress' ? 0.55 : 0.72,
+    });
   }
 
-  // Fine floral accents between clusters
-  for (let gz = -38; gz <= 18; gz += 2.2) {
-    for (let gx = -48; gx <= 48; gx += 2.2) {
-      rnd = P2.rng(cellSeed(gx, gz, 69));
-      const x = gx + (rnd() - 0.5) * 1.6;
-      const z = gz + (rnd() - 0.5) * 1.6;
-      if (!H.inFrame(x, z, 0.05, 1) || lush(x, z) < 0.25 || !free(x, z, 0.35) || placed.some(([px, pz]) => Math.hypot(x - px, z - pz) < 1.85)) continue;
-      placed.push([x, z]);
-      const k = ['flowers', 'tuft', 'flowers', 'rock'][Math.floor(rnd() * 4)];
-      popup(...K[k](), { x, z, yaw: (rnd() - 0.5) * 0.65, scale: 0.65 + rnd() * 0.25, sway: k === 'rock' ? 0 : 0.55 });
-    }
+  // Curated low flowering rose bushes & lavender tufts (framing edges & landmarks cleanly)
+  const CURATED_SHRUBS = [
+    // Beside studio house & terrace
+    [-19.6, -8.8, 'roseBush', 0.92],
+    [-20.8, -12.0, 'plainBush', 0.95],
+    // Beside glass conservatory
+    [22.2, -7.2, 'roseBush', 0.9],
+    [24.4, -8.8, 'roseBush', 0.88],
+    [15.6, -12.6, 'roseBush', 0.8],
+    // Lavender tufts near stream bridge & stepping-stone patio
+    [9.4, -3.2, 'lavender', 0.95],
+    [12.0, 3.8, 'roseBush', 0.72],
+    [-3.6, 13.8, 'lavender', 0.96],
+    [7.2, 11.6, 'lavender', 0.92],
+    [8.8, 12.8, 'plainBush', 0.82],
+    // Lower-left foreground flowering rose border (airy corner framing)
+    [-25.2, 14.5, 'roseBush', 1.25],
+    [-20.4, 15.6, 'roseBush', 1.18],
+    [-15.2, 15.8, 'roseBush', 1.12],
+    [-11.2, 12.6, 'roseBush', 0.88],
+    // Lower-right foreground flowering rose border (clear of stream!)
+    [19.2, 11.8, 'roseBush', 1.05],
+    [22.6, 12.8, 'roseBush', 1.12],
+    [26.5, 16.2, 'roseBush', 1.22],
+    [21.2, 17.0, 'roseBush', 1.1],
+  ];
+
+  for (const [sx, sz, kind, sc] of CURATED_SHRUBS) {
+    if (!isDry(sx, sz, 2.8)) continue;
+    const [pts, paint] = K[kind]();
+    popup(pts, paint, {
+      x: sx,
+      z: sz,
+      yaw: (rnd() - 0.5) * 0.45,
+      scale: sc,
+      sway: 0.48,
+    });
+    if (kind === 'roseBush' || kind === 'lavender') LIFE.flowers.push([sx, sz]);
   }
 
-  // Gentle corner foreground framing (tucked at outer bottom corners so the center view stays wide & clear!)
-  rnd = P2.rng(303);
-  for (const [sx, dz, s, kind] of [
-    [-1.08, 4.6, 1.55, 'sakuraTree'],
-    [1.08, 5.2, 1.6, 'creamTree'],
-    [-0.55, 7.6, 1.35, 'bush'],
-    [0.58, 7.8, 1.3, 'bush'],
-  ]) {
-    const p = H.groundAt(sx, -1);
-    if (!p) continue;
-    const x = p.x;
-    const z = p.z + dz;
-    if (!isDry(x, z, 3.2)) continue;
-    if (kind === 'bush') roseBushStack(x, z, { scale: s, yaw: (rnd() - 0.5) * 0.35 });
-    else popup(...K[kind](), { x, z, cross: true, scale: s, sway: 0.55 });
-  }
-
-  // ---- 6. Living Spring Garden Atmosphere ----
-  const life = createLife({ scene: H.scene, camera: H.camera, heroHeight: H.heroHeight, seed: 88, wind: [0.92, 0.38] });
-  life.fallers({ count: 64, cut: 'petal', colors: [C.sakuraBlush, C.rosePink, C.roseCream, '#fff8ee'], size: [0.18, 0.28], land: 8 });
-  life.flock({ size: 6, height: 3.6, colors: ['#faf4e8', '#f2e4d0'] });
-  life.flyers({ count: 12, colors: ['#fff7e2', '#f7b2c2', '#f5d278', '#c8b2e6'], anchors: LIFE.flowers.slice(0, 12), roam: 1.6 });
-  life.puffs({ at: LIFE.chimneys, perEmitter: 3, life: 4.5, rise: 0.45, size: [0.2, 0.44], colors: ['#f6efe0', '#efe5d0'] });
-  life.cloudShadows({ count: 4 });
+  // ---- 8. Gentle Living Spring Garden Atmosphere ----
+  const life = createLife({
+    scene: H.scene,
+    camera: H.camera,
+    heroHeight: H.heroHeight,
+    seed: 91,
+    wind: [0.85, 0.32],
+  });
+  life.fallers({
+    count: 42,
+    cut: 'petal',
+    colors: [C.sakuraBase, C.rosePink, C.magnoliaCream, '#fffaf2'],
+    size: [0.16, 0.25],
+    land: 6,
+  });
+  life.flock({ size: 5, height: 3.8, colors: ['#fcf8ee', '#f2e6d4'] });
+  life.flyers({
+    count: 9,
+    colors: ['#fff8e6', '#f4b5c3', '#f6d682', '#cab6e4'],
+    anchors: LIFE.flowers.slice(0, 10),
+    roam: 1.5,
+  });
+  life.puffs({
+    at: LIFE.chimneys,
+    perEmitter: 3,
+    life: 4.8,
+    rise: 0.42,
+    size: [0.18, 0.4],
+    colors: ['#f9f3e6', '#f0e7d6'],
+  });
+  life.cloudShadows({ count: 3 });
   for (const [h, roam] of LIFE.floaters) life.critter(h.group, { behaviour: 'float', roam });
   life.reset(H.target);
-  H.onStep((_t, dt) => life.update(dt, H.target));
-  H.onRestart(() => life.reset(H.target));
+
+  H.onStep((t, dt) => {
+    life.update(dt, H.target);
+    // Gentle spring breeze turning the miniature wooden windmill sails
+    for (const hub of rotatingWindmills) hub.rotation.z = -t * 0.55;
+  });
 
   H.start();
 
+  // ---- 9. Unified Fold / Pop-Up State (Canvas Click + Spacebar 100% Synced) ----
   let isOpen = true;
   let currentMood = 'day';
+  H.setOpen(true);
+
+  H.onRestart(() => {
+    life.reset(H.target);
+    isOpen = true;
+    H.setOpen(true);
+  });
+
+  function toggleFold() {
+    isOpen = !isOpen;
+    H.setOpen(isOpen);
+    return isOpen;
+  }
+
+  // Click open canvas (non-drag) toggles fold / pop-up in sync with Spacebar
+  let tapStart = null;
+  H.renderer.domElement.addEventListener('pointerdown', (e) => {
+    tapStart = { x: e.clientX, y: e.clientY };
+  });
+  H.renderer.domElement.addEventListener('pointerup', (e) => {
+    if (!tapStart) return;
+    const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
+    tapStart = null;
+    if (moved < 6) toggleFold();
+  });
 
   return {
+    landmarks,
     setMood(mode) {
       currentMood = mode;
       H.mixMood(mode, mode, 0);
       life.setNight(mode === 'night' ? 1 : mode === 'golden' ? 0.35 : 0);
     },
-    toggleFold() {
-      isOpen = !isOpen;
-      H.setOpen(isOpen);
-      return isOpen;
-    },
+    toggleFold,
     getMood: () => currentMood,
     getOpen: () => isOpen,
   };

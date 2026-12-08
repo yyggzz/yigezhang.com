@@ -4,13 +4,13 @@
    ========================================================================== */
 
 :root {
-  --paper-cream: rgba(252, 248, 239, 0.88);
-  --paper-solid: #fbf7ee;
-  --paper-border: rgba(188, 174, 150, 0.72);
-  --ink-primary: #31271e;
-  --ink-secondary: #685b4e;
-  --sage: #5b8260;
-  --sage-deep: #436447;
+  --paper-cream: rgba(252, 249, 241, 0.88);
+  --paper-solid: #fcf8ef;
+  --paper-border: rgba(182, 169, 148, 0.68);
+  --ink-primary: #3b3128;
+  --ink-secondary: #6d6155;
+  --sage: #6c8f6e;
+  --sage-deep: #4e7052;
   --gold: #f0dab0;
 
   --font-serif: 'Cormorant Garamond', 'Noto Serif SC', Georgia, serif;
@@ -29,7 +29,7 @@ html, body {
   overflow: hidden;
   font-family: var(--font-sans);
   color: var(--ink-primary);
-  background: #bccd8e;
+  background: #c7d8b6;
   -webkit-font-smoothing: antialiased;
 }
 

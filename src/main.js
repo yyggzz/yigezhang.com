@@ -1,6 +1,6 @@
 /**
- * Step 1 + Step 2 Entry: Yige's Spring Rose Garden Paper World (yigezhang.com)
- * Powered by Three.js r187 + MIT papercraft engine (credit: xikhar/papercraft).
+ * Entry: Yige's Spring Rose Garden Paper World (yigezhang.com)
+ * Built from Yige's approved Japanese Watercolor Master Blueprint on Three.js r187 + MIT papercraft engine.
  */
 
 import { mountSpringGarden } from './springGardenScene.js';
@@ -8,29 +8,27 @@ import { mountSpringGarden } from './springGardenScene.js';
 const I18N = {
   zh: {
     brand: '艺格的春日玫瑰花园',
-    subtitle: '点击画面可体验整座庭院平铺折叠 / 弹起 · 拖拽轻转视角',
-    fold: '折叠 / 展开',
+    subtitle: '点击空白处或按空格键折叠 / 展开纸艺花园 · 拖拽轻转视角',
     day: '☀️ 春日晨光',
     golden: '🌇 暖橘日落',
     night: '🌙 暖灯夜色',
-    stageBadge: 'Step 1+2 · 春日玫瑰庭院',
-    hint: '下一步（Step 3）将放入会漫步、翻面、敲电脑/弹吉他/画水彩/浇花的纸片小猫！',
+    stageBadge: '8 大景点纸艺蓝图版',
+    hint: '下一步将接入会漫步、翻面、敲电脑 / 画水彩 / 弹吉他 / 浇花的纸片小猫与完整页面内容',
   },
   en: {
     brand: "Yige's Spring Rose Garden",
-    subtitle: 'Click canvas to fold flat / pop up · Drag gently to look around',
-    fold: 'Fold / Pop-Up',
+    subtitle: 'Click open ground or press Space to fold / pop up · Drag gently to look around',
     day: '☀️ Spring Day',
     golden: '🌇 Golden',
     night: '🌙 Night Lamp',
-    stageBadge: 'Step 1+2 · Spring Rose Garden',
-    hint: 'Next (Step 3): adding our walking & acting paper-cut cat across the courtyard!',
+    stageBadge: '8-Landmark Blueprint Edition',
+    hint: 'Next up: walking & acting paper-cut cat across all 8 spots + interactive content sheets',
   },
 };
 
-function init() {
+async function init() {
   const hudRoot = document.getElementById('hud-root');
-  const garden = mountSpringGarden();
+  const garden = await mountSpringGarden();
 
   const urlMood = new URLSearchParams(location.search).get('mood');
   const state = {
@@ -55,9 +53,6 @@ function init() {
         </div>
 
         <div class="diorama-controls">
-          <button type="button" class="paper-pill" id="btn-fold">
-            <span>📖</span><span id="lbl-fold">${t().fold}</span>
-          </button>
           <div class="time-pill-group" role="group" aria-label="Lighting">
             <button type="button" class="paper-pill ${state.mood === 'day' ? 'is-active' : ''}" data-mood-btn="day">${t().day}</button>
             <button type="button" class="paper-pill ${state.mood === 'golden' ? 'is-active' : ''}" data-mood-btn="golden">${t().golden}</button>
@@ -93,7 +88,6 @@ function init() {
     document.documentElement.lang = state.lang === 'zh' ? 'zh-CN' : 'en';
     document.getElementById('hdr-brand').textContent = txt.brand;
     document.getElementById('hdr-sub').textContent = txt.subtitle;
-    document.getElementById('lbl-fold').textContent = txt.fold;
     document.querySelector('[data-mood-btn="day"]').textContent = txt.day;
     document.querySelector('[data-mood-btn="golden"]').textContent = txt.golden;
     document.querySelector('[data-mood-btn="night"]').textContent = txt.night;
@@ -102,13 +96,22 @@ function init() {
     document.getElementById('btn-lang').textContent = state.lang === 'zh' ? 'EN' : '中文';
   }
 
-  document.getElementById('btn-fold').addEventListener('click', () => garden.toggleFold());
   hudRoot.querySelectorAll('[data-mood-btn]').forEach((b) => {
     b.addEventListener('click', () => setMood(b.dataset.moodBtn));
   });
+
   document.getElementById('btn-lang').addEventListener('click', () => {
     state.lang = state.lang === 'zh' ? 'en' : 'zh';
     updateLanguage();
+  });
+
+  // Spacebar toggles pop-up garden fold / unfold cleanly (in sync with clicking open ground)
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || e.repeat) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON'].includes(tag)) return;
+    e.preventDefault();
+    garden.toggleFold();
   });
 
   // Optional deterministic QA hook (?snapshot=3.5) for static frame capture

@@ -228,8 +228,24 @@ function loadImage(src) {
   });
 }
 
-export async function mountSpringGarden() {
-  const catNapImg = await loadImage('./assets/paper/cat-nap.webp');
+export async function mountSpringGarden({ soundFx = null } = {}) {
+  const [catWalkImg, catNapImg, catTypingImg, catGuitarImg, catPaintingImg, catWateringImg] =
+    await Promise.all([
+      loadImage('./assets/paper/cat-walk.webp'),
+      loadImage('./assets/paper/cat-nap.webp'),
+      loadImage('./assets/paper/cat-typing.webp'),
+      loadImage('./assets/paper/cat-guitar.webp'),
+      loadImage('./assets/paper/cat-painting.webp'),
+      loadImage('./assets/paper/cat-watering.webp'),
+    ]);
+  const CAT_IMGS = {
+    walk: catWalkImg,
+    nap: catNapImg,
+    typing: catTypingImg,
+    guitar: catGuitarImg,
+    painting: catPaintingImg,
+    watering: catWateringImg,
+  };
 
   const H = createHarness({
     ground: C.ground,
@@ -994,7 +1010,16 @@ export async function mountSpringGarden() {
     houseNode.userData.ridge.add(ch);
     LIFE.chimneys.push({ object: ch, offset: [0, 1.9, 0] });
 
-    const houseH = popup(null, null, { node: houseNode, height: WALL_H + ROOF_H, x, z, yaw, solid: 4.0 });
+    const houseH = popup(null, null, {
+      node: houseNode,
+      height: WALL_H + ROOF_H,
+      x,
+      z,
+      yaw,
+      solid: 3.0,
+      wx: x - Math.sin(yaw) * 2.4,
+      wz: z - Math.cos(yaw) * 2.4,
+    });
     H.glowing(houseH.group);
     H.lamp(x + Math.sin(yaw) * 3.8, 2.5, z + Math.cos(yaw) * 3.8, 1.0, 13);
 
@@ -1103,7 +1128,7 @@ export async function mountSpringGarden() {
     popup(...roseShrubPiece(2.1, 1.15, true), { parent: deck, x: -1.75, z: -0.35, yaw: 0.05, level: true });
     LIFE.flowers.push([tx, tz]);
 
-    landmarks.studio = { x, z, tx, tz };
+    landmarks.studio = { x, z, tx, tz, yaw, deckNode: terraceNode };
   }
 
   // === LANDMARK 2: Oval Lily Pond + Wooden Plank Deck + Watercolor Easel ON TOP of Deck ===
@@ -1223,7 +1248,7 @@ export async function mountSpringGarden() {
     ]);
 
     walk.block((x, z) => inPond(x, z, 0.98));
-    landmarks.pond = { x: dx, z: dz };
+    landmarks.pond = { x: dx, z: dz, yaw: deckYaw, deckNode };
   }
 
   // === LANDMARK 3: Arched Wooden Footbridge + Wooden Garden Bench & Acoustic Guitar ===
@@ -1484,7 +1509,16 @@ export async function mountSpringGarden() {
         roof: paintGlassRoof,
       },
     });
-    const gh = popup(null, null, { node: glassNode, height: 6.25, x, z, yaw, solid: 3.8 });
+    const gh = popup(null, null, {
+      node: glassNode,
+      height: 6.25,
+      x,
+      z,
+      yaw,
+      solid: 3.0,
+      wx: x - Math.sin(yaw) * 2.4,
+      wz: z - Math.cos(yaw) * 2.4,
+    });
     H.glowing(gh.group);
     H.lamp(x + Math.sin(yaw) * 3.2, 2.2, z + Math.cos(yaw) * 3.2, 0.9, 12);
 
@@ -1566,27 +1600,63 @@ export async function mountSpringGarden() {
     backArch.position.z = -1.25;
     const archGrp = new H.THREE.Group();
     archGrp.add(frontArch, backArch);
-    popup(null, null, { node: archGrp, height: ah, x: ax, z: az, yaw, solid: 1.6 });
+    popup(null, null, { node: archGrp, height: ah, x: ax, z: az, yaw });
 
     LIFE.flowers.push([ax, az], [x, z + 2.5]);
-    landmarks.conservatory = { x, z, ax, az };
+    landmarks.conservatory = { x, z, ax, az, yaw };
   }
 
-  // === LANDMARK 5: Central Stepping-Stone Patio + Printed Woven Rug + Paper-Cut Ginger Cat ===
-  function buildCatPatio() {
-    if (catNapImg) {
-      const catCard = imageCard(catNapImg, {
-        height: 2.05,
-        paper: H.paper,
-        thickness: 0.08,
-        back: 'mirror',
-        rim: 0.035,
-        tooth: 0.42,
-      });
-      popup(null, null, { node: catCard, height: 2.05, x: RUG.x, z: RUG.z, yaw: 0.06 });
-    } else {
-      popup(...EX.critter.cat(1.9, { coat: '#e39850' }), { x: RUG.x, z: RUG.z, yaw: 0.08 });
+  // === LANDMARK 5: Central Stepping-Stone Patio + Walking, 180°-Flipping & Acting Paper-Cut Ginger Cat ===
+  const catPos = new H.THREE.Vector3(RUG.x, 0, RUG.z);
+  const catRig = new H.THREE.Group();
+  const catFlipPivot = new H.THREE.Group();
+  const catBouncePivot = new H.THREE.Group();
+  catFlipPivot.add(catBouncePivot);
+  catRig.add(catFlipPivot);
+
+  const catPoseMeshes = {};
+  const POSE_HEIGHTS = {
+    nap: 2.05,
+    walk: 2.55,
+    typing: 2.65,
+    painting: 2.7,
+    guitar: 2.65,
+    watering: 2.7,
+  };
+  let catHinge = null;
+  let currentCatPose = 'nap';
+
+  function setCatPose(pose) {
+    const key = catPoseMeshes[pose] ? pose : catPoseMeshes.walk ? 'walk' : 'nap';
+    currentCatPose = key;
+    for (const [k, mesh] of Object.entries(catPoseMeshes)) {
+      mesh.visible = k === key;
     }
+  }
+
+  function buildCatPatio() {
+    for (const [key, img] of Object.entries(CAT_IMGS)) {
+      if (!img) continue;
+      const card = imageCard(img, {
+        height: POSE_HEIGHTS[key] || 2.5,
+        paper: H.paper,
+        thickness: 0.085,
+        back: 'mirror',
+        rim: 0.032,
+        tooth: 0.4,
+      });
+      card.visible = key === 'nap';
+      catBouncePivot.add(card);
+      catPoseMeshes[key] = card;
+    }
+    if (!Object.keys(catPoseMeshes).length) {
+      const [pts, paint] = EX.critter.cat(1.9, { coat: '#e39850' });
+      const fallback = makeCard(pts, { ...H.cardOpts(RUG.x, RUG.z), paint, back: 'mirror', seed: 251 });
+      catBouncePivot.add(fallback);
+      catPoseMeshes.nap = fallback;
+    }
+    setCatPose('nap');
+    catHinge = popup(null, null, { node: catRig, height: 2.6, x: RUG.x, z: RUG.z, yaw: 0.04, level: true });
     landmarks.cat = { x: RUG.x, z: RUG.z };
   }
 
@@ -2017,15 +2087,399 @@ export async function mountSpringGarden() {
   for (const [h, roam] of LIFE.floaters) life.critter(h.group, { behaviour: 'float', roam });
   life.reset(H.target);
 
+  // ---- 9. Interactive 8-Station Pick Volumes + Subtle Watercolor Hover Ring ----
+  const pickMeshes = [];
+  const stationCenters = {};
+  const invisiblePickMat = new H.THREE.MeshBasicMaterial({
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+
+  function addStationPicker(id, cx, cz, rx, ry, rz) {
+    const geo = new H.THREE.BoxGeometry(rx * 2, ry * 2, rz * 2);
+    const mesh = new H.THREE.Mesh(geo, invisiblePickMat);
+    mesh.position.set(cx, ry, cz);
+    mesh.userData.stationId = id;
+    H.scene.add(mesh);
+    pickMeshes.push(mesh);
+    stationCenters[id] = { x: cx, z: cz, r: Math.max(rx, rz) };
+  }
+
+  addStationPicker('studio', -14.4, -11.4, 4.6, 4.0, 4.4);
+  addStationPicker('pond', -10.8, 4.2, 5.8, 2.2, 4.0);
+  addStationPicker('guitar', 18.2, 0.6, 3.0, 2.2, 2.6);
+  addStationPicker('conservatory', 19.2, -11.4, 4.8, 3.6, 4.6);
+  addStationPicker('cat', RUG.x, RUG.z, 2.8, 1.8, 2.4);
+  addStationPicker('picnic', PICNIC.x, PICNIC.z, 3.2, 1.6, 2.6);
+  addStationPicker('postbox', 4.4, -0.9, 1.6, 1.8, 1.6);
+  addStationPicker('windmill', 1.2, -14.8, 2.6, 3.2, 2.6);
+
+  // Delicate cream-rose watercolor highlight ring under hovered landmark
+  const hoverRingGroup = new H.THREE.Group();
+  const hoverRingMesh = new H.THREE.Mesh(
+    new H.THREE.RingGeometry(0.86, 1.0, 48),
+    new H.THREE.MeshBasicMaterial({
+      color: '#fffbf0',
+      transparent: true,
+      opacity: 0.78,
+      side: H.THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  hoverRingMesh.rotation.x = -Math.PI / 2;
+  const hoverRingInner = new H.THREE.Mesh(
+    new H.THREE.RingGeometry(0.78, 0.85, 48),
+    new H.THREE.MeshBasicMaterial({
+      color: C.rosePink,
+      transparent: true,
+      opacity: 0.55,
+      side: H.THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  hoverRingInner.rotation.x = -Math.PI / 2;
+  hoverRingGroup.add(hoverRingMesh, hoverRingInner);
+  hoverRingGroup.position.y = 0.08;
+  hoverRingGroup.visible = false;
+  H.scene.add(hoverRingGroup);
+
+  // ---- 10. Paper-Cut Cat Smart Waypoint Walking, 180° Flip & Live 3D Delights ----
+  const BRIDGE_WEST = [6.6, 1.9];
+  const BRIDGE_MID = [streamX(BRIDGE_Z), BRIDGE_Z];
+  const BRIDGE_EAST = [14.6, -1.6];
+
+  const isEastBank = (x, z) => x > streamX(z);
+
+  function computeStationTarget(id) {
+    // Compute exact deck/terrace world spots dynamically via Three.js localToWorld!
+    if (id === 'studio' && landmarks.studio?.deckNode?.userData?.deck) {
+      const deck = landmarks.studio.deckNode.userData.deck;
+      deck.updateWorldMatrix(true, false);
+      const entry = deck.localToWorld(new H.THREE.Vector3(0.0, 0, 1.2));
+      const spot = deck.localToWorld(new H.THREE.Vector3(-0.15, 0, -1.55));
+      return {
+        bank: 'west',
+        approach: [entry.x, entry.z],
+        target: [spot.x, spot.z],
+        pose: 'typing',
+        facing: 1,
+      };
+    }
+    if (id === 'pond' && landmarks.pond?.deckNode?.userData?.deck) {
+      const deck = landmarks.pond.deckNode.userData.deck;
+      deck.updateWorldMatrix(true, false);
+      const entry = deck.localToWorld(new H.THREE.Vector3(2.9, 0, -1.1));
+      const spot = deck.localToWorld(new H.THREE.Vector3(0.55, 0, -1.15));
+      return {
+        bank: 'west',
+        approach: [entry.x, entry.z],
+        target: [spot.x, spot.z],
+        pose: 'painting',
+        facing: -1,
+      };
+    }
+    if (id === 'guitar') {
+      return { bank: 'east', target: [17.4, 1.55], pose: 'guitar', facing: 1 };
+    }
+    if (id === 'conservatory') {
+      return { bank: 'east', target: [17.5, -8.8], pose: 'watering', facing: 1 };
+    }
+    if (id === 'cat') {
+      return { bank: 'west', target: [RUG.x, RUG.z], pose: 'nap', facing: 1 };
+    }
+    if (id === 'picnic') {
+      return { bank: 'west', target: [PICNIC.x + 0.35, PICNIC.z + 1.35], pose: 'walk', facing: -1 };
+    }
+    if (id === 'postbox') {
+      return { bank: 'west', target: [3.2, -0.35], pose: 'walk', facing: 1 };
+    }
+    if (id === 'windmill') {
+      return { bank: 'west', target: [1.3, -11.3], pose: 'walk', facing: 1 };
+    }
+    return { bank: 'west', target: [RUG.x, RUG.z], pose: 'nap', facing: 1 };
+  }
+
+  let walkQueue = [];
+  let pendingArrival = null;
+  let catFacing = 1; // +1 faces right (+X), -1 flips 180° to face left (-X)
+  let catFlipAngle = 0;
+  let walkPhase = 0;
+  let footstepDist = 0;
+  let pulseTimer = 0;
+  let windmillSpinAngle = 0;
+  let windmillBoost = 0;
+
+  let activeStationId = 'cat';
+  let hoveredStationId = null;
+  let modalBlocked = false;
+
+  const listeners = {
+    hover: [],
+    click: [],
+    arrive: [],
+  };
+
+  // Manual WASD / Arrow keyboard stroll state
+  const moveKeys = new Set();
+  const MOVE_MAP = {
+    KeyW: [0, -1],
+    ArrowUp: [0, -1],
+    KeyS: [0, 1],
+    ArrowDown: [0, 1],
+    KeyA: [-1, 0],
+    ArrowLeft: [-1, 0],
+    KeyD: [1, 0],
+    ArrowRight: [1, 0],
+  };
+
+  window.addEventListener('keydown', (e) => {
+    if (modalBlocked) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag)) return;
+    if (MOVE_MAP[e.code]) {
+      e.preventDefault();
+      moveKeys.add(e.code);
+      walkQueue = [];
+      pendingArrival = null;
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    moveKeys.delete(e.code);
+  });
+  window.addEventListener('blur', () => moveKeys.clear());
+
+  function goToStation(stationId, { openSheet = true } = {}) {
+    if (!isOpen) toggleFold();
+    const spec = computeStationTarget(stationId);
+    const startEast = isEastBank(catPos.x, catPos.z);
+    const targetEast = spec.bank === 'east';
+
+    const pts = [];
+    // If currently standing on the pond wooden deck, exit neatly via the deck shore entrance first!
+    if (Math.hypot(catPos.x - POND.x, catPos.z - POND.z) < POND.rx + 1.4 && stationId !== 'pond') {
+      const pondSpec = computeStationTarget('pond');
+      if (pondSpec.approach) pts.push(pondSpec.approach);
+    }
+    // If currently on the studio terrace, exit cleanly via the front terrace opening!
+    if (
+      landmarks.studio &&
+      Math.hypot(catPos.x - landmarks.studio.tx, catPos.z - landmarks.studio.tz) < 3.4 &&
+      stationId !== 'studio'
+    ) {
+      const studioSpec = computeStationTarget('studio');
+      if (studioSpec.approach) pts.push(studioSpec.approach);
+    }
+
+    // Route over the arched wooden footbridge whenever crossing the stream!
+    if (startEast !== targetEast) {
+      if (!startEast && targetEast) pts.push(BRIDGE_WEST, BRIDGE_MID, BRIDGE_EAST);
+      else pts.push(BRIDGE_EAST, BRIDGE_MID, BRIDGE_WEST);
+    }
+
+    if (spec.approach) pts.push(spec.approach);
+    pts.push(spec.target);
+
+    const distDirect = Math.hypot(catPos.x - spec.target[0], catPos.z - spec.target[1]);
+    if (distDirect < 1.2 && startEast === targetEast) {
+      // Already right at the station — immediately perform pose & notify!
+      walkQueue = [];
+      pendingArrival = null;
+      activeStationId = stationId;
+      catFacing = spec.facing;
+      setCatPose(spec.pose);
+      pulseCat();
+      for (const fn of listeners.arrive) fn(stationId, { openSheet, immediate: true });
+      return;
+    }
+
+    walkQueue = pts;
+    pendingArrival = { id: stationId, pose: spec.pose, facing: spec.facing, openSheet };
+    setCatPose('walk');
+  }
+
+  function pulseCat() {
+    pulseTimer = 0.62;
+  }
+
+  // Curated dry garden spots for live 3D "Water & Bloom a Rose" magic!
+  const BLOOM_SPOTS = [
+    [15.4, -7.2],
+    [20.4, -6.4],
+    [14.2, -9.8],
+    [22.4, -4.6],
+    [15.8, -3.6],
+    [21.2, -1.8],
+    [13.4, -6.2],
+    [24.0, -6.2],
+    [7.2, 5.2],
+    [-4.8, -5.2],
+    [2.6, -4.8],
+    [-6.6, 1.4],
+    [16.2, 3.4],
+    [-9.5, -6.4],
+  ];
+  let bloomCount = 0;
+
+  function bloomRose() {
+    const spot = BLOOM_SPOTS[bloomCount % BLOOM_SPOTS.length];
+    const jitterX = bloomCount >= BLOOM_SPOTS.length ? (Math.random() - 0.5) * 1.4 : 0;
+    const jitterZ = bloomCount >= BLOOM_SPOTS.length ? (Math.random() - 0.5) * 1.4 : 0;
+    const bx = spot[0] + jitterX;
+    const bz = spot[1] + jitterZ;
+    const sc = 0.72 + (bloomCount % 4) * 0.12;
+    bloomCount++;
+
+    const [pts, paint] = roseShrubPiece(3.1, 1.85, true);
+    const h = popup(pts, paint, {
+      x: bx,
+      z: bz,
+      yaw: (Math.random() - 0.5) * 0.5,
+      scale: sc,
+      sway: 0.55,
+    });
+    H.fold(h, true, 0);
+    LIFE.flowers.push([bx, bz]);
+    pulseCat();
+    return bloomCount;
+  }
+
+  function boostWindmill() {
+    windmillBoost = 4.6;
+    pulseCat();
+  }
+
+  // ---- 11. Per-Frame Step Loop: Cat Walking, 180° Flip, Acting & Windmill Sails ----
+  const _projV = new H.THREE.Vector3();
+
   H.onStep((t, dt) => {
     life.update(dt, H.target);
-    // Gentle spring breeze turning the miniature wooden windmill sails
-    for (const hub of rotatingWindmills) hub.rotation.z = -t * 0.55;
+
+    // Windmill sails spin gently in spring breeze (plus joyful burst when clicked!)
+    windmillBoost = Math.max(0, windmillBoost - dt * 1.5);
+    windmillSpinAngle += dt * (0.55 + windmillBoost);
+    for (const hub of rotatingWindmills) hub.rotation.z = -windmillSpinAngle;
+
+    // Subtle pulsing hover ring
+    if (hoverRingGroup.visible && hoveredStationId && stationCenters[hoveredStationId]) {
+      const s = stationCenters[hoveredStationId];
+      const pulse = 1 + Math.sin(t * 4.2) * 0.045;
+      hoverRingGroup.scale.setScalar(s.r * 0.62 * pulse);
+    }
+
+    // Cat movement (auto-walk queue OR manual WASD/Arrows)
+    let movedDist = 0;
+    if (isOpen && catHinge) {
+      let ix = 0,
+        iz = 0;
+      for (const code of moveKeys) {
+        ix += MOVE_MAP[code][0];
+        iz += MOVE_MAP[code][1];
+      }
+
+      if (ix !== 0 || iz !== 0) {
+        const len = Math.hypot(ix, iz);
+        const speed = 10.5;
+        const dx = (ix / len) * speed * dt;
+        const dz = (iz / len) * speed * dt;
+        const ox = catPos.x;
+        const oz = catPos.z;
+        walk.move(catPos, dx, dz);
+        // Keep inside comfortable visible garden lawn
+        catPos.x = H.THREE.MathUtils.clamp(catPos.x, -26, 26);
+        catPos.z = H.THREE.MathUtils.clamp(catPos.z, -20, 15);
+        movedDist = Math.hypot(catPos.x - ox, catPos.z - oz);
+        if (Math.abs(ix) > 0.1) catFacing = ix < 0 ? -1 : 1;
+        if (currentCatPose !== 'walk') setCatPose('walk');
+      } else if (walkQueue.length > 0) {
+        const [tx, tz] = walkQueue[0];
+        const dx = tx - catPos.x;
+        const dz = tz - catPos.z;
+        const dist = Math.hypot(dx, dz);
+        const stepLen = 11.8 * dt;
+        if (dist <= stepLen + 0.12) {
+          catPos.x = tx;
+          catPos.z = tz;
+          movedDist = dist;
+          walkQueue.shift();
+          if (walkQueue.length === 0 && pendingArrival) {
+            const arr = pendingArrival;
+            pendingArrival = null;
+            activeStationId = arr.id;
+            catFacing = arr.facing;
+            setCatPose(arr.pose);
+            pulseCat();
+            for (const fn of listeners.arrive) fn(arr.id, { openSheet: arr.openSheet, immediate: false });
+          }
+        } else {
+          catPos.x += (dx / dist) * stepLen;
+          catPos.z += (dz / dist) * stepLen;
+          movedDist = stepLen;
+          if (Math.abs(dx) > 0.15) catFacing = dx < 0 ? -1 : 1;
+        }
+        const surf = walk.surface(catPos.x, catPos.z);
+        const targetY = surf ? surf.y : 0;
+        catPos.y += (targetY - catPos.y) * Math.min(1, dt * 18);
+      } else {
+        // Settle gently onto current walk surface height
+        const surf = walk.surface(catPos.x, catPos.z);
+        const targetY = surf ? surf.y : 0;
+        catPos.y += (targetY - catPos.y) * Math.min(1, dt * 12);
+      }
+
+      // Apply world position to cat hinge group
+      catHinge.group.position.set(catPos.x, catPos.y + 0.04, catPos.z);
+
+      // Smooth Paper Mario 180° card-flip around Y!
+      const targetFlip = catFacing < 0 ? Math.PI : 0;
+      catFlipAngle += (targetFlip - catFlipAngle) * (1 - Math.exp(-dt * 12));
+      catFlipPivot.rotation.y = catFlipAngle;
+
+      // Joyful walking bounce + station acting micro-animations
+      if (movedDist > 0.005) {
+        walkPhase += dt * 15.5;
+        footstepDist += movedDist;
+        if (footstepDist > 1.85) {
+          footstepDist = 0;
+          soundFx?.playFootstep();
+        }
+        catBouncePivot.position.y = Math.abs(Math.sin(walkPhase)) * 0.28;
+        catBouncePivot.rotation.z = Math.sin(walkPhase) * 0.085;
+        catBouncePivot.scale.set(1, 1, 1);
+      } else {
+        let actY = 0;
+        let actTilt = 0;
+        let actScaleY = 1;
+        if (pulseTimer > 0) {
+          pulseTimer = Math.max(0, pulseTimer - dt);
+          const p = pulseTimer / 0.62;
+          actY = Math.sin(p * Math.PI) * 0.45;
+          actTilt = Math.sin(p * Math.PI * 3) * 0.1;
+        } else if (currentCatPose === 'nap') {
+          actScaleY = 1 + Math.sin(t * 2.1) * 0.025;
+        } else if (currentCatPose === 'typing') {
+          actY = Math.abs(Math.sin(t * 11)) * 0.07;
+          actTilt = Math.sin(t * 11) * 0.03;
+        } else if (currentCatPose === 'painting') {
+          actTilt = Math.sin(t * 3.8) * 0.07;
+        } else if (currentCatPose === 'guitar') {
+          actY = Math.abs(Math.sin(t * 5.2)) * 0.08;
+          actTilt = Math.sin(t * 2.6) * 0.065;
+        } else if (currentCatPose === 'watering') {
+          actTilt = -0.05 + Math.sin(t * 3.4) * 0.075;
+        } else {
+          actScaleY = 1 + Math.sin(t * 2.6) * 0.02;
+        }
+        catBouncePivot.position.y += (actY - catBouncePivot.position.y) * Math.min(1, dt * 16);
+        catBouncePivot.rotation.z += (actTilt - catBouncePivot.rotation.z) * Math.min(1, dt * 14);
+        catBouncePivot.scale.set(1, actScaleY, 1);
+      }
+    }
   });
 
   H.start();
 
-  // ---- 9. Unified Fold / Pop-Up State (Canvas Click + Spacebar 100% Synced) ----
+  // ---- 12. Unified Pointer Picking (Landmark Click vs Open Ground Fold) & Spacebar Sync ----
   let isOpen = true;
   let currentMood = 'day';
   H.setOpen(true);
@@ -2039,23 +2493,109 @@ export async function mountSpringGarden() {
   function toggleFold() {
     isOpen = !isOpen;
     H.setOpen(isOpen);
+    if (!isOpen) {
+      hoverRingGroup.visible = false;
+      hoveredStationId = null;
+      for (const fn of listeners.hover) fn(null, 0, 0);
+    }
     return isOpen;
   }
 
-  // Click open canvas (non-drag) toggles fold / pop-up in sync with Spacebar
+  const raycaster = new H.THREE.Raycaster();
+  const pointerNdc = new H.THREE.Vector2();
+
+  function pickStationAt(clientX, clientY) {
+    if (!isOpen) return null;
+    const rect = H.renderer.domElement.getBoundingClientRect();
+    pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointerNdc, H.camera);
+    const hits = raycaster.intersectObjects(pickMeshes, false);
+    if (!hits.length) return null;
+    return hits[0].object.userData.stationId || null;
+  }
+
   let tapStart = null;
+  H.renderer.domElement.addEventListener('pointermove', (e) => {
+    if (modalBlocked || !isOpen) return;
+    const hitId = pickStationAt(e.clientX, e.clientY);
+    if (hitId !== hoveredStationId) {
+      hoveredStationId = hitId;
+      H.renderer.domElement.style.cursor = hitId ? 'pointer' : 'grab';
+      if (hitId && stationCenters[hitId]) {
+        hoverRingGroup.position.set(stationCenters[hitId].x, 0.08, stationCenters[hitId].z);
+        hoverRingGroup.visible = true;
+      } else {
+        hoverRingGroup.visible = false;
+      }
+    }
+    for (const fn of listeners.hover) fn(hoveredStationId, e.clientX, e.clientY);
+  });
+
+  H.renderer.domElement.addEventListener('pointerleave', () => {
+    hoveredStationId = null;
+    hoverRingGroup.visible = false;
+    for (const fn of listeners.hover) fn(null, 0, 0);
+  });
+
   H.renderer.domElement.addEventListener('pointerdown', (e) => {
     tapStart = { x: e.clientX, y: e.clientY };
   });
+
   H.renderer.domElement.addEventListener('pointerup', (e) => {
     if (!tapStart) return;
     const moved = Math.hypot(e.clientX - tapStart.x, e.clientY - tapStart.y);
     tapStart = null;
-    if (moved < 6) toggleFold();
+    if (moved >= 6) return;
+
+    const hitId = pickStationAt(e.clientX, e.clientY);
+    if (hitId) {
+      for (const fn of listeners.click) fn(hitId);
+      goToStation(hitId, { openSheet: true });
+    } else {
+      toggleFold();
+    }
   });
+
+  function getCatScreenPos() {
+    const rect = H.renderer.domElement.getBoundingClientRect();
+    _projV.set(catPos.x, catPos.y + 3.05, catPos.z);
+    _projV.project(H.camera);
+    return {
+      x: rect.left + (_projV.x * 0.5 + 0.5) * rect.width,
+      y: rect.top + (-_projV.y * 0.5 + 0.5) * rect.height,
+      visible: _projV.z < 1 && isOpen,
+    };
+  }
 
   return {
     landmarks,
+    goToStation,
+    setCatPose,
+    pulseCat,
+    bloomRose,
+    boostWindmill,
+    getCatScreenPos,
+    getActiveStation: () => activeStationId,
+    onFrame(fn) {
+      H.onStep(fn);
+    },
+    setModalOpen(open) {
+      modalBlocked = Boolean(open);
+      if (modalBlocked) {
+        moveKeys.clear();
+        hoverRingGroup.visible = false;
+      }
+    },
+    onStationHover(fn) {
+      listeners.hover.push(fn);
+    },
+    onStationClick(fn) {
+      listeners.click.push(fn);
+    },
+    onStationArrive(fn) {
+      listeners.arrive.push(fn);
+    },
     setMood(mode) {
       currentMood = mode;
       H.mixMood(mode, mode, 0);
